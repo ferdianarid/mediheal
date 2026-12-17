@@ -9,6 +9,13 @@ Situs lokal: http://localhost:8090. Login admin ada di `.local/admin-login.txt`.
 
 Memakai program Apache, PHP, dan MariaDB dari `C:\xampp`, tetapi dengan konfigurasi dan database sendiri di `.local` (port 8090 dan 3311).
 
+## Tautan uji coba online
+
+    powershell -ExecutionPolicy Bypass -File scripts\online.ps1
+    powershell -ExecutionPolicy Bypass -File scripts\online-stop.ps1
+
+Membuka toko di komputer ini lewat alamat acak `*.trycloudflare.com`. Hidup selama komputer menyala, dan alamatnya berubah setiap kali dinyalakan (yang sedang aktif: `.local/online/alamat.txt`). Server tautan ini terpisah dari situs lokal (port 8091). Halaman admin dan akun pengelola ditolak di sana; aturannya ada di `scripts/online/pintu.php` dan `scripts/online/httpd.conf`, dan disalin ke `.local/online` setiap kali dinyalakan. Perlu `cloudflared.exe` di `.local/online`. Pembayarannya demo. Bukan untuk berjualan sungguhan.
+
 ## Mengubah isi
 
 | Yang diubah | Tempatnya |

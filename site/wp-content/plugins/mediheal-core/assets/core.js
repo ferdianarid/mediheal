@@ -5,13 +5,29 @@
 	const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
 	const write = ids => { try { localStorage.setItem(KEY, JSON.stringify(ids)); } catch (e) { /* penyimpanan diblokir */ } };
 	const post = data => fetch(cfg.ajax, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams({ nonce: cfg.nonce, ...data }) }).then(r => r.json()).then(r => { if (!r.success) throw new Error('gagal'); return r.data; });
+	const user = +cfg.user || 0, OWNER = 'mh_wishlist_owner';
+	const owner = v => { try { if (v === undefined) return +localStorage.getItem(OWNER) || 0; v ? localStorage.setItem(OWNER, v) : localStorage.removeItem(OWNER); } catch (e) { return 0; } };
+	/* Simpan di browser, dan di akun bila pembeli sudah masuk. */
+	const store = ids => { write(ids); if (user) post({ action: 'mh_wish_save', ids: ids.join(',') }).catch(() => {}); };
+	/* Wishlist akun yang jadi acuan. Isi browser sebelum masuk digabungkan sekali; setelah keluar, isi milik akun dihapus dari browser. */
+	(function sync() {
+		if (!user) { if (owner()) { write([]); owner(0); } return; }
+		const server = Array.isArray(cfg.wish) ? cfg.wish : [];
+		if (owner() === user) { write(server); return; }
+		const all = [...new Set([...read(), ...server])].slice(0, 100);
+		write(all); owner(user);
+		if (all.length !== server.length) store(all);
+	})();
 
 	let toast, timer;
 	function say(text, link) {
 		if (!toast) { toast = document.createElement('div'); toast.className = 'mh-toast'; toast.setAttribute('role', 'status'); document.body.append(toast); toast.offsetWidth; }
 		toast.textContent = text;
-		if (link) { const a = document.createElement('a'); a.href = link.url; a.textContent = link.text; toast.append(a); }
-		toast.classList.add('is-on'); clearTimeout(timer); timer = setTimeout(() => toast.classList.remove('is-on'), 3600);
+		if (link && link.undo) {
+			const b = document.createElement('button'); b.type = 'button'; b.textContent = cfg.i18n.undo;
+			b.addEventListener('click', () => { link.undo(); toast.classList.remove('is-on'); }); toast.append(b);
+		} else if (link) { const a = document.createElement('a'); a.href = link.url; a.textContent = link.text; toast.append(a); }
+		toast.classList.add('is-on'); clearTimeout(timer); timer = setTimeout(() => toast.classList.remove('is-on'), link && link.undo ? 6000 : 3600);
 	}
 
 	function paint(root) {
@@ -21,14 +37,34 @@
 	}
 	function loadWishlist() {
 		const box = document.querySelector('[data-mh-wishlist]');
-		if (box) post({ action: 'mh_wishlist', ids: read().join(',') }).then(h => { box.innerHTML = h; paint(box); document.dispatchEvent(new CustomEvent('mh:cards')); }).catch(() => { box.textContent = cfg.i18n.failed; });
+		if (!box) return;
+		const ids = read();
+		post({ action: 'mh_wishlist', ids: ids.join(',') }).then(d => {
+			// Produk yang sudah dihapus dari toko ikut dibuang dari wishlist.
+			if (d.ids.length < ids.length) store(ids.filter(i => d.ids.includes(i)));
+			box.innerHTML = d.html; box.setAttribute('aria-busy', 'false'); paint(box); document.dispatchEvent(new CustomEvent('mh:cards'));
+		}).catch(() => { box.setAttribute('aria-busy', 'false'); box.textContent = cfg.i18n.failed; });
 	}
+	const restore = prev => () => { store(prev); paint(); loadWishlist(); };
 	document.addEventListener('click', e => {
 		const wish = e.target.closest('[data-mh-wish]');
 		if (wish) {
-			const id = +wish.dataset.mhWish, ids = read(), had = ids.includes(id);
-			write(had ? ids.filter(i => i !== id) : [id, ...ids]); paint(); say(had ? cfg.i18n.removed : cfg.i18n.saved);
-			if (had && wish.closest('[data-mh-wishlist]')) loadWishlist();
+			const id = +wish.dataset.mhWish, ids = read(), had = ids.includes(id), here = had && wish.closest('[data-mh-wishlist]');
+			store(had ? ids.filter(i => i !== id) : [id, ...ids]); paint(); say(had ? cfg.i18n.removed : cfg.i18n.saved, here ? { undo: restore(ids) } : null);
+			if (here) { wish.closest('.mh-card').classList.add('is-leaving'); loadWishlist(); }
+			return;
+		}
+		if (e.target.closest('[data-mh-wish-clear]')) {
+			const ids = read(); store([]); paint(); loadWishlist(); say(cfg.i18n.cleared, { undo: restore(ids) });
+			return;
+		}
+		const all = e.target.closest('[data-mh-wish-all]');
+		if (all) {
+			all.disabled = true; all.lastChild.textContent = cfg.i18n.adding;
+			post({ action: 'mh_wish_cart', ids: all.dataset.mhWishAll }).then(d => {
+				if ($) $(document.body).trigger('added_to_cart', [d.fragments, d.cart_hash, $(all)]);
+				loadWishlist();
+			}).catch(() => { all.disabled = false; say(cfg.i18n.failed); loadWishlist(); });
 			return;
 		}
 		const ask = e.target.closest('[data-mh-confirm], .woocommerce-orders-table .button.cancel');

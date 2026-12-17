@@ -62,6 +62,8 @@ Di localhost, pemberitahuan Midtrans tidak bisa masuk. Status diperiksa saat hal
 
 Gulir halus untuk roda mouse ada di bagian akhir `themes/mediheal/assets/theme.js`. Ubah angka `SPEED` untuk mengatur kelembutannya (makin kecil makin lembut).
 
+Wishlist ada di `mediheal-core/includes/wishlist.php`. Tamu menyimpannya di browser; pembeli yang masuk juga di akunnya (meta `_mh_wishlist`), jadi bisa dibuka dari perangkat lain. Isi browser sebelum masuk digabungkan ke akun, dan dihapus dari browser setelah keluar.
+
 Halaman promo ada di `mediheal-core/includes/promo.php`. Hanya kupon dengan centang "Tampilkan di halaman Promo" yang terlihat; judul kartunya diambil dari jenis dan jumlah potongan, kalimatnya dari deskripsi kupon. Produk diskon ikut harga obral produk.
 
 Halaman lacak pesanan ada di `mediheal-core/includes/tracking.php` dan `themes/mediheal/woocommerce/order/` (`form-tracking.php`, `tracking.php`). Alamat situs lacak tiap kurir: `mh_courier_url()`.

@@ -58,9 +58,14 @@ add_action( 'wp_enqueue_scripts', function () {
 	wp_localize_script( 'mediheal-core', 'mediheal', array(
 		'ajax'  => admin_url( 'admin-ajax.php' ),
 		'nonce' => wp_create_nonce( 'mediheal' ),
+		'user'  => get_current_user_id(),
+		'wish'  => mh_wish_get(),
 		'i18n'  => array(
 			'saved'    => __( 'Saved to wishlist', 'mediheal' ),
 			'removed'  => __( 'Removed from wishlist', 'mediheal' ),
+			'cleared'  => __( 'Wishlist cleared', 'mediheal' ),
+			'undo'     => __( 'Undo', 'mediheal' ),
+			'adding'   => __( 'Adding…', 'mediheal' ),
 			'added'    => __( 'Added to cart', 'mediheal' ),
 			'failed'   => __( 'Something went wrong. Please try again.', 'mediheal' ),
 			'viewCart' => __( 'View cart', 'mediheal' ),

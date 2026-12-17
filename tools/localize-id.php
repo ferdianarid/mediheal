@@ -12,8 +12,9 @@ $mo = new MO();
 $mo->set_header( 'Language', 'id_ID' );
 $mo->set_header( 'Plural-Forms', 'nplurals=2; plural=n > 1;' );
 foreach ( $tr as $en => $id ) {
-	$plural = str_contains( $en, 'class="count"' ) ? array( 'plural' => $en ) : array(); // Label jumlah di daftar pesanan admin.
-	$mo->add_entry( new Translation_Entry( $plural + array( 'singular' => $en, 'translations' => $plural ? array( $id, $id ) : array( $id ) ) ) );
+	// Teks dengan _n(): terjemahannya ditulis sebagai array( satu, banyak ). Label jumlah di daftar pesanan admin juga jamak.
+	$plural = is_array( $id ) || str_contains( $en, 'class="count"' ) ? array( 'plural' => $en ) : array();
+	$mo->add_entry( new Translation_Entry( $plural + array( 'singular' => $en, 'translations' => is_array( $id ) ? $id : ( $plural ? array( $id, $id ) : array( $id ) ) ) ) );
 }
 $dir = WP_PLUGIN_DIR . '/mediheal-core/languages';
 wp_mkdir_p( $dir );

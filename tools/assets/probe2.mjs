@@ -1,0 +1,5 @@
+import p from 'puppeteer-core'; const b=await p.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+for (const [w,mob] of [[390,true],[390,false],[820,false]]) { const g=await b.newPage(); await g.setViewport({width:w,height:844,isMobile:mob,hasTouch:mob});await g.goto('http://localhost:8090/',{waitUntil:'load'});
+const f=()=>{const w=document.querySelector('.elementor-widget-mh-promos'),s=w.firstElementChild,c=getComputedStyle(w);return [w.offsetHeight,s.offsetHeight,w.offsetWidth,s.offsetWidth,innerWidth,c.width,c.flex,c.height,c.maxWidth,c.alignSelf, s.previousSibling&&s.previousSibling.nodeName].join(' ')};
+console.log(w,mob,await g.evaluate(f)); for (const css of ['.elementor-widget[class*=widget-mh-]{flex:none}','.elementor-widget[class*=widget-mh-]{width:100%!important}','.e-con:has(>[class*=widget-mh-]){display:block!important}']) { const h=await g.addStyleTag({content:css}); console.log('  ',css.slice(0,70),await g.evaluate(f)); await h.evaluate(e=>e.remove()); } await g.close(); }
+await b.close();

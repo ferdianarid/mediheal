@@ -1,0 +1,252 @@
+/* Wishlist, notifikasi, geser testimoni, pilih lokasi, dan unggah resep. */
+(function ($) {
+	'use strict';
+	const cfg = window.mediheal || {}, KEY = 'mh_wishlist';
+	const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+	const write = ids => { try { localStorage.setItem(KEY, JSON.stringify(ids)); } catch (e) { /* penyimpanan diblokir */ } };
+	const post = data => fetch(cfg.ajax, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams({ nonce: cfg.nonce, ...data }) }).then(r => r.json()).then(r => { if (!r.success) throw new Error('gagal'); return r.data; });
+
+	let toast, timer;
+	function say(text, link) {
+		if (!toast) { toast = document.createElement('div'); toast.className = 'mh-toast'; toast.setAttribute('role', 'status'); document.body.append(toast); toast.offsetWidth; }
+		toast.textContent = text;
+		if (link) { const a = document.createElement('a'); a.href = link.url; a.textContent = link.text; toast.append(a); }
+		toast.classList.add('is-on'); clearTimeout(timer); timer = setTimeout(() => toast.classList.remove('is-on'), 3600);
+	}
+
+	function paint(root) {
+		const ids = read();
+		(root || document).querySelectorAll('[data-mh-wish]').forEach(b => b.setAttribute('aria-pressed', ids.includes(+b.dataset.mhWish)));
+		document.querySelectorAll('[data-mh-wish-count]').forEach(e => { e.textContent = ids.length; e.hidden = !ids.length; });
+	}
+	function loadWishlist() {
+		const box = document.querySelector('[data-mh-wishlist]');
+		if (box) post({ action: 'mh_wishlist', ids: read().join(',') }).then(h => { box.innerHTML = h; paint(box); document.dispatchEvent(new CustomEvent('mh:cards')); }).catch(() => { box.textContent = cfg.i18n.failed; });
+	}
+	document.addEventListener('click', e => {
+		const wish = e.target.closest('[data-mh-wish]');
+		if (wish) {
+			const id = +wish.dataset.mhWish, ids = read(), had = ids.includes(id);
+			write(had ? ids.filter(i => i !== id) : [id, ...ids]); paint(); say(had ? cfg.i18n.removed : cfg.i18n.saved);
+			if (had && wish.closest('[data-mh-wishlist]')) loadWishlist();
+			return;
+		}
+		const ask = e.target.closest('[data-mh-confirm], .woocommerce-orders-table .button.cancel');
+		if (ask && !confirm(ask.dataset.mhConfirm || cfg.i18n.cancel)) { e.preventDefault(); return; }
+		const copy = e.target.closest('[data-mh-copy]');
+		if (copy) { navigator.clipboard?.writeText(copy.dataset.mhCopy).then(() => say(cfg.i18n.copied)).catch(() => say(cfg.i18n.failed)); return; }
+		const next = e.target.closest('[data-mh-next]');
+		if (next) {
+			const t = next.closest('section').querySelector('[data-mh-track]'), end = t.scrollLeft + t.clientWidth >= t.scrollWidth - 8;
+			const left = [...t.children].map(c => c.offsetLeft - t.offsetLeft).find(x => x > t.scrollLeft + 8);
+			t.scrollTo({ left: end ? 0 : left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+			return;
+		}
+		const city = e.target.closest('[data-mh-city]');
+		if (city) {
+			post({ action: 'mh_city', city: city.dataset.mhCity }).then(({ city: c, state }) => {
+				document.querySelectorAll('[data-mh-city-name]').forEach(n => { n.textContent = c; });
+				document.querySelectorAll('[data-mh-city]').forEach(b => b.setAttribute('aria-current', b.dataset.mhCity === c));
+				document.dispatchEvent(new CustomEvent('mh:close'));
+				const f = document.getElementById('billing_city'); if (f) { f.value = c; if (state) $('#billing_state').val(state).trigger('change'); $(document.body).trigger('update_checkout'); }
+			}).catch(() => say(cfg.i18n.failed));
+		}
+	});
+
+	/* Keranjang dan checkout: kupon di ringkasan, dan formulir masuk yang muncul di atas dibawa ke layar. */
+	const coupon = document.getElementById('mh_coupon');
+	if (coupon && $) {
+		const btn = document.querySelector('[data-mh-coupon]'), msg = document.getElementById('mh-coupon-msg');
+		const tell = (text, bad) => { msg.textContent = text; msg.hidden = !text; msg.classList.toggle('is-bad', !!bad); };
+		const apply = () => {
+			const code = coupon.value.trim(), wp = window.wc_checkout_params || window.wc_cart_params;
+			if (!code || !wp) { coupon.focus(); return; }
+			btn.disabled = true; tell('');
+			fetch(wp.wc_ajax_url.replace('%%endpoint%%', 'apply_coupon'), { method: 'POST', credentials: 'same-origin', body: new URLSearchParams({ security: wp.apply_coupon_nonce, coupon_code: code, billing_email: document.getElementById('billing_email')?.value || '' }) })
+				.then(r => r.text()).then(h => {
+					const d = new DOMParser().parseFromString(h, 'text/html'), bad = !d.querySelector('.woocommerce-message, .is-success');
+					tell(d.body.textContent.replace(/\s+/g, ' ').trim(), bad);
+					if (!bad) { coupon.value = ''; if (!window.wc_checkout_params) $(document).trigger('wc_update_cart'); else { $(document.body).trigger('applied_coupon_in_checkout', [code]); $(document.body).trigger('update_checkout', { update_shipping_method: false }); } }
+				}).catch(() => tell(cfg.i18n.failed, true)).finally(() => { btn.disabled = false; });
+		};
+		btn.addEventListener('click', e => { e.preventDefault(); apply(); });
+		coupon.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); apply(); } });
+		$(document.body).on('removed_coupon_in_checkout removed_coupon', () => tell(''));
+	}
+
+	/* Tombol kurang dan tambah, dipakai di keranjang dan halaman produk. */
+	let onQty = () => {};
+	const paintStep = (box, q) => { const max = +q.max || Infinity; box.querySelector('[data-mh-step="-1"]').disabled = +q.value <= 1; box.querySelector('[data-mh-step="1"]').disabled = +q.value >= max; };
+	document.addEventListener('click', e => {
+		const s = e.target.closest('[data-mh-step]'); if (!s) return;
+		const box = s.closest('.mh-step'), q = box.querySelector('.qty');
+		q.value = Math.min(+q.max || Infinity, Math.max(1, (+q.value || 0) + +s.dataset.mhStep));
+		paintStep(box, q); onQty(q, s.dataset.mhStep);
+	});
+	if ($) {
+		$(document).on('focus', '.mh-step .qty', function () { setTimeout(() => this.select(), 0); });
+		$(document).on('change', '.mh-step .qty', function () {
+			const max = +this.max || 0, n = Math.floor(+this.value);
+			if (this.value === '' || !(n >= (+this.min || 0))) this.value = this.defaultValue;
+			else if (max && n > max) { this.value = max; say(cfg.i18n.stock.replace('%d', max)); }
+			else this.value = n;
+			paintStep(this.closest('.mh-step'), this); onQty(this);
+		});
+	}
+
+	/* Kartu produk: begitu masuk keranjang, tombolnya berubah menjadi pengatur jumlah. */
+	if ($ && document.querySelector('.mh-header, .mh-card')) {
+		const want = {}, wait = {}, seq = {};
+		const items = () => { try { return JSON.parse(document.querySelector('.mh-cart-count')?.dataset.items || '{}'); } catch (e) { return {}; } };
+		const paintCards = () => {
+			const has = items();
+			document.querySelectorAll('.mh-card__qty').forEach(box => {
+				const id = box.closest('.mh-card').dataset.product, n = want[id] ?? has[id] ?? 0, add = box.parentElement.querySelector('.ajax_add_to_cart'), focus = document.activeElement;
+				const move = n ? focus === add : box.contains(focus);
+				box.hidden = !n; add.hidden = !!n; box.classList.toggle('is-one', n === 1); box.querySelector('output').textContent = n;
+				box.querySelector('[data-mh-card="1"]').disabled = !!box.dataset.max && n >= +box.dataset.max;
+				if (move) (n ? box.querySelector('[data-mh-card="1"]') : add).focus({ preventScroll: true });
+			});
+		};
+		document.addEventListener('click', e => {
+			const b = e.target.closest('[data-mh-card]'); if (!b) return;
+			const box = b.closest('.mh-card__qty'), id = box.closest('.mh-card').dataset.product, n = Math.max(0, (want[id] ?? items()[id] ?? 0) + +b.dataset.mhCard);
+			want[id] = n; paintCards(); if (box.dataset.max && n >= +box.dataset.max && +b.dataset.mhCard > 0) say(cfg.i18n.stock.replace('%d', box.dataset.max));
+			clearTimeout(wait[id]); const my = seq[id] = (seq[id] || 0) + 1;
+			wait[id] = setTimeout(() => post({ action: 'mh_qty', product_id: id, qty: n }).then(d => {
+				if (seq[id] !== my) return;
+				delete want[id]; $(document.body).trigger('removed_from_cart', [d.fragments, d.hash]);
+				if (document.querySelector('.woocommerce-cart-form')) $(document).trigger('wc_update_cart');
+			}).catch(() => { if (seq[id] === my) { delete want[id]; paintCards(); say(cfg.i18n.failed); } }), n ? 450 : 0);
+		});
+		$(document.body).on('added_to_cart removed_from_cart wc_fragments_loaded wc_fragments_refreshed updated_wc_div wc_cart_emptied', () => setTimeout(paintCards, 0));
+		document.addEventListener('mh:cards', paintCards); paintCards();
+	}
+
+	/* Halaman belanja: menu harga tertutup saat mengeklik di luar, dan kategori yang dipilih terlihat di HP. */
+	const pop = document.querySelector('.mh-range');
+	if (pop) {
+		document.addEventListener('click', e => { if (pop.open && !pop.contains(e.target)) pop.open = false; });
+		pop.addEventListener('keydown', e => { if (e.key === 'Escape' && pop.open) { pop.open = false; pop.querySelector('summary').focus(); } });
+	}
+	const chip = document.querySelector('.mh-chips [aria-current]');
+	if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - (chip.parentElement.clientWidth - chip.offsetWidth) / 2;
+
+	/* Halaman produk: masuk keranjang tanpa memuat ulang. Produk bervariasi tetap lewat formulir biasa. */
+	const buy = $ && document.querySelector('.single-product .product-type-simple form.cart'), atc = window.wc_add_to_cart_params;
+	if (buy && atc) {
+		const btn = buy.querySelector('.single_add_to_cart_button'), q = buy.querySelector('.qty'), bar = document.querySelector('.mh-buybar');
+		const left = () => {
+			const v = document.querySelector('.mh-incart')?.dataset.left; if (!v) return;
+			q.max = Math.max(1, +v); btn.disabled = v === '0'; if (bar) bar.querySelector('button').disabled = btn.disabled;
+			const box = q.closest('.mh-step'); if (box) { if (+q.value > +q.max) q.value = q.max; paintStep(box, q); if (v === '0') q.disabled = true; }
+		};
+		left();
+		buy.addEventListener('submit', e => {
+			e.preventDefault(); if (btn.classList.contains('loading') || btn.disabled) return;
+			btn.classList.add('loading');
+			fetch(atc.wc_ajax_url.replace('%%endpoint%%', 'add_to_cart'), { method: 'POST', credentials: 'same-origin', body: new URLSearchParams({ product_id: btn.value, quantity: q.value || 1 }) }).then(r => r.json()).then(d => {
+				if (d.error) { location = d.product_url || location.href; return; }
+				if (atc.cart_redirect_after_add === 'yes') { location = atc.cart_url; return; }
+				q.value = 1; $(document.body).trigger('added_to_cart', [d.fragments, d.cart_hash, $(btn)]);
+			}).catch(() => say(cfg.i18n.failed)).finally(() => btn.classList.remove('loading'));
+		});
+		$(document.body).on('added_to_cart wc_fragments_loaded wc_fragments_refreshed', () => setTimeout(left, 0));
+		if (bar) {
+			bar.querySelector('button').addEventListener('click', () => buy.requestSubmit(btn));
+			const seen = new Set(), eye = new IntersectionObserver(x => { x.forEach(i => i.isIntersecting ? seen.add(i.target) : seen.delete(i.target)); bar.classList.toggle('is-off', seen.size > 0); });
+			[btn, document.getElementById('respond'), document.querySelector('.mh-footer')].forEach(el => el && eye.observe(el));
+		}
+	}
+
+	/* Keranjang: jumlah tersimpan sendiri setelah diubah. */
+	if ($ && document.querySelector('.woocommerce-cart-form')) {
+		let wait, back;
+		const save = ms => { clearTimeout(wait); wait = setTimeout(() => { const b = document.querySelector('.mh-cart__update'); if (b) { b.disabled = false; $(b).trigger('click'); } }, ms); };
+		onQty = (q, step) => { if (step || q.value !== q.defaultValue) { back = [q.name, step]; save(step ? 550 : 60); } };
+		let eye;
+		const bar = () => {
+			eye?.disconnect();
+			const b = document.querySelector('.mh-cart__bar'), btn = document.querySelector('.wc-proceed-to-checkout .checkout-button'); if (!b || !btn) return;
+			// Hanya tampil selama tombol asli masih di bawah layar, jadi tidak pernah menutupi footer.
+			eye = new IntersectionObserver(([x]) => b.classList.toggle('is-off', x.isIntersecting || x.boundingClientRect.top < innerHeight));
+			eye.observe(btn);
+		};
+		bar();
+		$(document.body).on('updated_cart_totals', () => {
+			bar();
+			const live = document.getElementById('mh-cart-live'), t = document.querySelector('.mh-cart__bar b'); if (live && t) live.textContent = cfg.i18n.total + ' ' + t.textContent;
+		}).on('updated_wc_div', () => {
+			if (!back) return;
+			const q = document.getElementsByName(back[0])[0], s = back[1] && q?.closest('.mh-step')?.querySelector('[data-mh-step="' + back[1] + '"]'); back = null;
+			(s && !s.disabled ? s : q)?.focus({ preventScroll: true });
+		});
+	}
+	/* WooCommerce menggulir ke pemberitahuan tanpa tahu ada header yang menempel. */
+	if ($) $(window).on('load', () => { if ($.scroll_to_notices) $.scroll_to_notices = el => { if (el.length) el[0].scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }; });
+	/* Galat yang sudah tertulis di kolomnya tidak diulang di atas; pembeli langsung dibawa ke kolom pertama yang salah. */
+	if ($) $(document.body).on('checkout_error', () => setTimeout(() => {
+		const list = document.querySelector('.woocommerce-NoticeGroup-checkout ul');
+		if (!list) return;
+		const all = [...list.querySelectorAll('li')], here = all.filter(li => li.dataset.id && document.getElementById(li.dataset.id + '_description'));
+		if (!here.length) return;
+		here.forEach(li => { li.hidden = true; document.getElementById(li.dataset.id).closest('.form-row')?.classList.add('woocommerce-invalid'); });
+		const sum = document.createElement('li'); sum.textContent = cfg.i18n.fix.replace('%d', here.length); list.prepend(sum);
+		if (here.length < all.length) return;
+		const first = here.map(li => document.getElementById(li.dataset.id)).sort((a, b) => a.compareDocumentPosition(b) & 4 ? -1 : 1)[0];
+		$('html, body').stop();
+		first.closest('.form-row').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+		first.focus({ preventScroll: true });
+	}, 60));
+	/* Halaman akun: pesan salah ditaruh di bawah kolomnya, lalu pembeli dibawa ke kolom pertama yang salah. */
+	const form = document.querySelector('.mh-form'), bad = form ? [...document.querySelectorAll('.woocommerce-error li[data-id]')].filter(li => document.getElementById(li.dataset.id)) : [];
+	if (bad.length) {
+		bad.forEach(li => {
+			const i = document.getElementById(li.dataset.id), row = i.closest('.form-row'), p = document.createElement('span');
+			p.className = 'mh-form__err'; p.id = i.id + '_err'; p.textContent = li.textContent.trim();
+			row.append(p); row.classList.add('woocommerce-invalid'); i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', p.id);
+			li.hidden = true;
+			i.addEventListener('input', () => { p.remove(); row.classList.remove('woocommerce-invalid'); i.removeAttribute('aria-invalid'); }, { once: true });
+		});
+		const sum = document.createElement('li'); sum.textContent = cfg.i18n.fix.replace('%d', bad.length); bad[0].parentElement.prepend(sum);
+		bad[0].closest('[role="alert"]')?.removeAttribute('role'); // WooCommerce memindahkan fokus ke kotak ini; fokusnya milik kolom yang salah.
+		const first = form.querySelector('[aria-invalid]');
+		addEventListener('load', () => setTimeout(() => { first.focus({ preventScroll: true }); first.closest('.form-row').scrollIntoView({ block: 'center' }); }, 80));
+	}
+	/* Formulir biasa: kolom kosong atau salah dijelaskan di bawah kolomnya, bukan dengan balon bawaan peramban. */
+	document.querySelectorAll('form[data-mh-check]').forEach(f => {
+		f.noValidate = true;
+		const inputs = [...f.querySelectorAll('[data-mh-err]')], clear = i => { const p = document.getElementById(i.id + '_err'); if (!p) return; p.remove(); i.closest('.form-row').classList.remove('woocommerce-invalid'); i.removeAttribute('aria-invalid'); i.setAttribute('aria-describedby', i.dataset.mhNote || ''); };
+		inputs.forEach(i => { i.dataset.mhNote = i.getAttribute('aria-describedby') || ''; i.addEventListener('input', () => clear(i)); });
+		f.addEventListener('submit', e => {
+			inputs.forEach(i => {
+				clear(i); i.value = i.value.trim(); if (i.checkValidity()) return;
+				const p = document.createElement('span'), row = i.closest('.form-row'); p.className = 'mh-form__err'; p.id = i.id + '_err'; p.textContent = i.dataset.mhErr;
+				row.append(p); row.classList.add('woocommerce-invalid'); i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', (p.id + ' ' + i.dataset.mhNote).trim());
+			});
+			const first = f.querySelector('[aria-invalid]'); if (first) { e.preventDefault(); first.focus(); }
+		});
+	});
+	if ($) $(document.body).on('click', 'a.showlogin', () => setTimeout(() => {
+		const u = document.querySelector('form.woocommerce-form-login #username');
+		if (u && u.offsetParent) { u.closest('form').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); u.focus({ preventScroll: true }); }
+	}, 450));
+
+	/* Halaman Promo: hitungan kupon mengikuti isi keranjang, tanpa menggeser produk yang sedang dilihat. */
+	const deals = document.querySelector('[data-mh-deals]');
+	if (deals && $) {
+		let turn = 0;
+		$(document.body).on('added_to_cart removed_from_cart', () => {
+			const n = ++turn;
+			fetch(location.pathname, { credentials: 'same-origin' }).then(r => r.text()).then(h => {
+				const fresh = new DOMParser().parseFromString(h, 'text/html').querySelector('[data-mh-deals]');
+				if (!fresh || n !== turn) return;
+				const mark = document.querySelector('.mh-deals__sale'), y = mark ? mark.getBoundingClientRect().top : 0;
+				deals.innerHTML = fresh.innerHTML;
+				if (mark) scrollBy({ top: mark.getBoundingClientRect().top - y, behavior: 'instant' });
+			}).catch(() => {});
+		});
+	}
+	if ($) $(document.body).on('added_to_cart', () => say(cfg.i18n.added, { url: cfg.cart, text: cfg.i18n.viewCart }));
+	paint(); loadWishlist();
+})(window.jQuery);

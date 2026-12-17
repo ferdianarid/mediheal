@@ -1,0 +1,11 @@
+// Halaman "pesanan diterima" di semua status: node thanks.mjs '<json dari thanks-test.php>'
+import p from 'puppeteer-core'; import fs from 'fs'; const L=JSON.parse(process.argv[2]),U='http://localhost:8090/',D='D:/pharamacy/tools/shots/',ms=t=>new Promise(r=>setTimeout(r,t));
+const b=await p.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true}); const a=await b.newPage(); const errs=[]; a.on('pageerror',e=>errs.push(e.message)); a.on('response',r=>r.status()>=400&&errs.push(r.status()+' '+r.url()));
+const [u,pw]=['User','Password'].map(k=>fs.readFileSync('D:/pharamacy/.local/admin-login.txt','utf8').match(new RegExp(k+': (.+)'))[1].trim());
+await a.goto(U+'wp-login.php'); await ms(600); await a.type('#user_login',u); await a.type('#user_pass',pw); await Promise.all([a.waitForNavigation({timeout:60000}),a.click('#wp-submit')]);
+const t=s=>a.$$eval(s,e=>e.map(x=>x.innerText.replace(/\s+/g,' ').trim()).join(' | '));
+for(const [k,v] of Object.entries(L)) for(const w of [1440,768,390,320]){ await a.setViewport({width:w,height:900,isMobile:w<700,hasTouch:w<700}); await a.goto(U+v,{waitUntil:'load',timeout:60000}); await a.addStyleTag({content:'#wpadminbar{display:none}html{margin-top:0!important}'}); const s=await a.evaluate(()=>document.documentElement.scrollWidth); if(s>w) console.log('MELUBER',k,w,s); if(w===1440) console.log(k,'::',await t('h1'),'::',await t('.mh-ty__lead'),'::',await t('.mh-ty__act .mh-btn'),'::',await t('.mh-od h2')); if(w===1440||w===390) await a.screenshot({path:`${D}ty-${k}-${w}.png`,fullPage:true}); }
+// Orang lain dengan tautan yang sama, kunci salah, dan nomor asing
+const g=await (await b.createBrowserContext()).newPage(); await g.goto(U+L.processing); console.log('tamu:',await g.$eval('h1',e=>e.innerText),'| ada isi pesanan:',await g.evaluate(()=>!!document.querySelector('.mh-od')||/Pembeli/.test(document.body.innerText)),'| formulir masuk:',!!(await g.$('form.login')));
+await a.setViewport({width:1440,height:900}); await a.goto(U+L.processing.replace(/key=.*/,'key=salah')); console.log('kunci salah:',await t('h1'),'|',await t('.mh-od'));
+await a.goto(U+'cart/',{waitUntil:'load'}); console.log('keranjang akun:',await a.$eval('.mh-cart-count',e=>e.innerText)); console.log(errs.join('\n')||'tanpa galat'); await b.close();

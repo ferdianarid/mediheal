@@ -1,0 +1,25 @@
+# Kata sandi, database, log, dan cadangan di komputer ini
+/.local/
+.env
+.env.*
+
+# WordPress, plugin, dan theme pihak lain tidak disimpan di sini. Versinya ada di README.
+/site/*
+!/site/wp-content/
+/site/wp-content/*
+!/site/wp-content/plugins/
+/site/wp-content/plugins/*
+!/site/wp-content/plugins/mediheal-core/
+!/site/wp-content/themes/
+/site/wp-content/themes/*
+!/site/wp-content/themes/mediheal/
+
+# Hasil kerja alat bantu. Tangkapan layar bisa memuat data pembeli.
+node_modules/
+/tools/shots/
+/tools/assets/out/
+
+.DS_Store
+Thumbs.db
+*.log
+*.sql

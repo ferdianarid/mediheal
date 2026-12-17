@@ -1,0 +1,25 @@
+// Uji keranjang: node krj.mjs <lebar> <awalan>
+import p from 'puppeteer-core'; const [,,w,pre]=process.argv,U='http://localhost:8090/',D='D:/pharamacy/tools/shots/',ms=t=>new Promise(r=>setTimeout(r,t));
+const b=await p.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true}); const errs=[]; const g=await (await b.createBrowserContext()).newPage(); g.on('pageerror',e=>errs.push(e.message)); g.on('requestfailed',e=>e.url().includes('localhost')&&!e.failure().errorText.includes('ABORTED')&&errs.push(e.url()));
+await g.setViewport({width:+w,height:+w<700?812:800,isMobile:+w<900,hasTouch:+w<900}); const shot=(n,f=true)=>g.screenshot({path:D+pre+n+'.png',fullPage:f});
+const st=()=>g.evaluate(()=>{const t=s=>document.querySelector(s)?.innerText.replace(/\s+/g,' ').trim();return [...document.querySelectorAll('.mh-cart-list .cart_item')].map(l=>l.querySelector('.qty').value+'='+l.querySelector('.product-subtotal').innerText).join(' ')+' | total '+t('.order-total td')+' | '+(t('.mh-free')||'-')+' | ikon '+t('.mh-cart-count')+' | pesan: '+[...document.querySelectorAll('.woocommerce-message,.woocommerce-error,.woocommerce-info')].map(x=>x.innerText.replace(/\s+/g,' ').trim()).join(' / ');});
+await g.goto(U+'cart/',{waitUntil:'load'}); await ms(400); console.log('kosong: lebar',await g.evaluate(()=>document.documentElement.scrollWidth),'| produk',await g.$$eval('.mh-cart-best .mh-card',e=>e.length)); await shot('kosong');
+// menambah dari halaman kosong langsung membuka keranjang
+await g.$eval('.mh-cart-best .ajax_add_to_cart',e=>e.click()); await ms(4000); console.log('tambah dari halaman kosong:',await st());
+await g.goto(U+'shop/',{waitUntil:'load'}); for(const i of [0,1,2]){await g.$$eval('.mh-card .ajax_add_to_cart',(e,i)=>e[i].click(),i); await ms(2000);}
+await g.goto(U+'cart/',{waitUntil:'load'}); await ms(800); console.log('awal:',await st(),'| lebar',await g.evaluate(()=>document.documentElement.scrollWidth)); await shot('isi'); await shot('layar',false);
+console.log('bilah bawah:',await g.$eval('.mh-cart__bar',e=>getComputedStyle(e).display+' '+(e.classList.contains('is-off')?'sembunyi':'tampil')));
+const step=(i,d)=>g.evaluate((i,d)=>document.querySelectorAll('.mh-cart-list .cart_item')[i].querySelector('[data-mh-step="'+d+'"]').click(),i,d);
+let n=0; g.on('request',r=>{if(r.method()==='POST'&&r.url().endsWith('/cart/'))n++;});
+await g.evaluate(()=>{document.querySelectorAll('.cart_item')[1].querySelector('[data-mh-step="1"]').focus();}); await step(1,1); await step(1,1); await step(1,1); await ms(3500); console.log('tambah 3x cepat:',await st(),'| permintaan',n,'| fokus',await g.evaluate(()=>document.activeElement.getAttribute('aria-label')),'| gulir',await g.evaluate(()=>scrollY));
+await step(1,-1); await ms(3000); console.log('kurang 1:',await st());
+const q='.mh-cart-list .cart_item:first-child .qty'; await g.click(q); await ms(80); await g.keyboard.type('5'); await g.keyboard.press('Enter'); await ms(3500); console.log('ketik 5 + Enter:',await st());
+await g.click(q); await ms(80); await g.keyboard.type('99999'); await g.keyboard.press('Tab'); await ms(600); console.log('  toast:',await g.$eval('.mh-toast',e=>e.innerText).catch(()=>'-'),'| max',await g.$eval(q,e=>e.max)); await ms(3000); console.log('ketik 99999:',await st(),'| stok:',await g.$eval('.mh-cart-list__stock',e=>e.innerText).catch(()=>'-')); await shot('gratis');
+await g.click(q); await ms(80); await g.keyboard.type('1'); await g.keyboard.press('Tab'); await ms(3500);
+const cp=async c=>{await g.$eval('#mh_coupon',e=>{e.value='';e.scrollIntoView({block:'center'});}); await g.type('#mh_coupon',c); await g.keyboard.press('Enter'); await ms(5000); return await g.$eval('#mh-coupon-msg',e=>(e.classList.contains('is-bad')?'SALAH ':'OK ')+e.innerText)+' || '+await st();};
+console.log('kupon ngawur:',await cp('ABCXYZ')); console.log('kupon SEHAT10:',await cp('sehat10')); await shot('kupon'); await g.$eval('.woocommerce-remove-coupon',e=>e.click()); await ms(4500); console.log('hapus kupon:',await st(),'| pesan kupon',await g.$eval('#mh-coupon-msg',e=>e.hidden));
+await g.$eval('.mh-cart-list .product-remove a',e=>e.click()); await ms(3500); console.log('hapus barang:',await st()); await shot('hapus',false); await g.$eval('.restore-item',e=>e.click()); await ms(3500); console.log('batalkan hapus:',await st());
+await g.evaluate(()=>document.querySelector('.checkout-button').scrollIntoView({block:'center'})); await ms(600); console.log('bilah saat tombol terlihat:',await g.$eval('.mh-cart__bar',e=>e.classList.contains('is-off')?'sembunyi':'tampil'));
+console.log('target kecil:',await g.$$eval('.mh-content :is(a,button,input)',e=>e.filter(x=>x.offsetParent&&x.type!=='hidden'&&(x.getBoundingClientRect().height<24)).map(x=>x.innerText||x.className).join(', ')));
+while(await g.$('.mh-cart-list .product-remove a')){await g.$eval('.mh-cart-list .product-remove a',e=>e.click()); await ms(3000);} console.log('kosong lagi:',await g.$eval('.mh-empty h2',e=>e.innerText),'|',await st()); await shot('kosong2',false);
+console.log(errs.join('\n')||'tanpa galat'); await b.close();

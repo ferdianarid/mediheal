@@ -1,0 +1,3 @@
+import p from 'puppeteer-core'; const b=await p.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});const g=await b.newPage();
+await g.setViewport({width:+process.argv[2],height:844,isMobile:true,hasTouch:true});await g.goto('http://localhost:8090/',{waitUntil:'networkidle0'});
+console.log(JSON.stringify(await g.evaluate(()=>[...document.querySelectorAll('.elementor-element, .mh-sec, .mh-promos, .mh-promo, .mh-hero, .mh-hero__in, .mh-hero__pic')].map(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return [e.className.slice(0,70),Math.round(r.top+scrollY),Math.round(r.height),c.display,c.minHeight].join(' ')})),null,1));await b.close();

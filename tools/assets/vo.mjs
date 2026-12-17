@@ -1,0 +1,7 @@
+// Foto halaman detail pesanan di akun admin: node vo.mjs <awalan> <id,id,...> [lebar,lebar]
+import p from 'puppeteer-core'; import fs from 'fs'; const [,,pre,ids,ws='1440,390']=process.argv,U='http://localhost:8090/',D='D:/pharamacy/tools/shots/',ms=t=>new Promise(r=>setTimeout(r,t));
+const b=await p.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true}); const a=await b.newPage(); const errs=[]; a.on('pageerror',e=>errs.push(e.message)); a.on('response',r=>r.status()>=400&&errs.push(r.status()+' '+r.url()));
+const [u,pw]=['User','Password'].map(k=>fs.readFileSync('D:/pharamacy/.local/admin-login.txt','utf8').match(new RegExp(k+': (.+)'))[1].trim());
+await a.goto(U+'wp-login.php'); await ms(600); await a.type('#user_login',u); await a.type('#user_pass',pw); await Promise.all([a.waitForNavigation({timeout:60000}),a.click('#wp-submit')]);
+for(const w of ws.split(',')){ await a.setViewport({width:+w,height:900,isMobile:+w<700,hasTouch:+w<700}); for(const id of ids.split(',')){ await a.goto(U+(/^\d+$/.test(id)?'my-account/view-order/'+id:id)+'/',{waitUntil:'load',timeout:60000}); await a.addStyleTag({content:'#wpadminbar{display:none}html{margin-top:0!important}'}); console.log(w,id,'lebih',await a.evaluate(()=>document.documentElement.scrollWidth)-w,'tinggi',await a.evaluate(()=>document.body.scrollHeight)); await a.screenshot({path:`${D}${pre}${id.replace(/\W/g,'_')}-${w}.png`,fullPage:true}); } }
+console.log(errs.join('\n')||'tanpa galat'); await b.close();

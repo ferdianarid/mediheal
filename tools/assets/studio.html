@@ -1,0 +1,154 @@
+<!doctype html><meta charset="utf-8"><title>Studio</title>
+<link rel="stylesheet" href="node_modules/@fontsource-variable/inter/index.css">
+<style>body{margin:0;background:#f7f7f7;font-family:'Inter Variable'}#g{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:8px}#g img{width:100%;background:#f1f1f1;border-radius:6px}</style>
+<div id="g"></div>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+const W = 900, H = 1050, F = 'Inter Variable', V2 = (x, y) => new THREE.Vector2(x, y);
+await Promise.all([400, 600, 800].map(w => document.fonts.load(`${w} 40px "${F}"`)));
+
+const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+R.setPixelRatio(1); R.setSize(W * 1.5, H * 1.5); R.setClearColor(0, 0);
+R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.0;
+
+/* Lampu studio: softbox kiri besar, strip kanan, atap terang */
+const env = (() => {
+  const s = new THREE.Scene(); s.background = new THREE.Color(0x8f9294);
+  const box = (c, i, w, h, p) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: 2 })); m.position.set(...p); m.lookAt(0, 0, 0); s.add(m); };
+  box(0xffffff, 5.2, 5, 12, [-9, 2, 5]); box(0xffffff, 3.4, 2, 12, [9, 1, 4]); box(0xffffff, 3, 12, 12, [0, 11, 0]);
+  box(0xffffff, 1.1, 10, 7, [0, 3, 12]); box(0x202224, 1, 2.2, 14, [-5.4, 0, 9]); box(0x303234, 1, 1.6, 14, [6.4, 0, 8]); box(0xffffff, 1.4, 20, 8, [0, -9, 4]);
+  return new THREE.PMREMGenerator(R).fromScene(s, 0.02).texture;
+})();
+
+const plastic = (c, o = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: .38, clearcoat: .35, clearcoatRoughness: .25, ...o });
+const glossy = (c, o = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: .12, clearcoat: 1, clearcoatRoughness: .05, ...o });
+const glass = (c, op, o = {}) => new THREE.MeshPhysicalMaterial({ color: c, transparent: true, opacity: op, roughness: .05, clearcoat: 1, clearcoatRoughness: .03, depthWrite: false, ...o });
+const gold = () => new THREE.MeshPhysicalMaterial({ color: 0xcaa25a, metalness: 1, roughness: .25 });
+
+/* Badan botol: profil [radius, tinggi] dengan sudut membulat */
+function body(r, h, neckR, neckH, mat, { shoulder = .55, base = .18 } = {}) {
+  const p = [V2(0, 0), V2(r - base, 0)];
+  for (let i = 1; i <= 8; i++) { const a = i / 8 * Math.PI / 2; p.push(V2(r - base + Math.sin(a) * base, base - Math.cos(a) * base)); }
+  const sh = h - neckH - shoulder;
+  for (let i = 0; i <= 22; i++) { const t = i / 22, a = t * Math.PI / 2; p.push(V2(neckR + (r - neckR) * Math.pow(Math.cos(a), .75), sh + Math.sin(a) * shoulder)); }
+  p.push(V2(neckR, h));
+  return new THREE.Mesh(new THREE.LatheGeometry(p, 128), mat);
+}
+function cap(r, h, y, mat, { ribs = 70, bevel = .07 } = {}) {
+  const s = new THREE.Shape(), n = ribs ? ribs * 4 : 256;
+  for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, q = r - bevel + (ribs ? Math.sin(a * ribs) * .014 : 0); s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); }
+  const g = new THREE.ExtrudeGeometry(s, { depth: h - bevel * 2, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 5, curveSegments: 4 });
+  g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, mat); m.position.y = y + bevel; return m;
+}
+function tex(w, h, draw, ppc = 190) {
+  const c = document.createElement('canvas'); c.width = Math.round(w * ppc); c.height = Math.round(h * ppc);
+  const x = c.getContext('2d'); x.scale(c.width / w, c.height / h); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; draw(x, w, h, w / 2);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t;
+}
+function label(r, h, y, draw, o = {}) {
+  const t = tex(2 * Math.PI * r, h, draw);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r + .012, r + .012, h, 128, 1, true, Math.PI), new THREE.MeshPhysicalMaterial({ map: t, transparent: !!o.clear, roughness: .42, clearcoat: .4, clearcoatRoughness: .3 }));
+  m.position.y = y + h / 2; m.renderOrder = 3; return m;
+}
+const T = (x, s, cx, y, size, color, w = 800, sp = 0) => { x.font = `${w} ${size}px "${F}"`; x.letterSpacing = sp + 'px'; x.fillStyle = color; x.fillText(s, cx, y); };
+/* Teks canvas pada ukuran <1px tidak akurat, jadi gambar pada skala 100x */
+const big = f => (x, w, h, cx) => { x.scale(.01, .01); f(x, w * 100, h * 100, cx * 100); };
+const rect = (x, a, b, w, h, c, r = 0) => { x.fillStyle = c; x.beginPath(); x.roundRect(a, b, w, h, r); x.fill(); };
+const leaf = (x, cx, cy, s, c, rot = 0) => { x.save(); x.translate(cx, cy); x.rotate(rot); x.fillStyle = c; x.beginPath(); x.moveTo(0, -s); x.bezierCurveTo(s * .9, -s * .5, s * .7, s * .7, 0, s); x.bezierCurveTo(-s * .7, s * .7, -s * .9, -s * .5, 0, -s); x.fill(); x.restore(); };
+const facts = (x, a, b, w, h, c) => { x.strokeStyle = c; x.lineWidth = 1; x.strokeRect(a, b, w, h); for (let i = 1; i < h / 7; i++) rect(x, a + 5, b + i * 7, (w - 10) * (.55 + .45 * Math.abs(Math.sin(i * 2.3))), 2, c); };
+const sideInfo = (x, w, h, cx, r, c) => { for (const s of [-1, 1]) facts(x, cx + s * r * 1.75 - 38, h * .12, 76, h * .76, c); };
+const icons = (x, cx, y, c, n = 3, gap = 34) => { for (let i = 0; i < n; i++) { x.strokeStyle = c; x.lineWidth = 2; x.beginPath(); x.arc(cx + (i - (n - 1) / 2) * gap, y, 11, 0, 7); x.stroke(); leaf(x, cx + (i - (n - 1) / 2) * gap, y, 6, c, i); } };
+
+function pump(y, r, mat, dir = 1) {
+  const g = new THREE.Group(), cyl = (a, b, h, yy, m = mat) => { const k = new THREE.Mesh(new THREE.CylinderGeometry(a, b, h, 64), m); k.position.y = yy + h / 2; g.add(k); };
+  g.add(cap(r, .55, y, mat, { ribs: 48, bevel: .05 })); cyl(r * .55, r * .72, .28, y + .55); cyl(.11, .11, .62, y + .8); cyl(.3, .26, .3, y + 1.36);
+  const c = new THREE.CatmullRomCurve3([[0, 1.6], [.5, 1.64], [.95, 1.6], [1.2, 1.46]].map(([a, b]) => new THREE.Vector3(a * dir, y + b, 0)));
+  const t = new THREE.Mesh(new THREE.TubeGeometry(c, 40, .125, 24), mat); t.scale.z = 1.15; g.add(t);
+  const top = new THREE.Mesh(new RoundedBoxGeometry(.78, .2, .56, 6, .09), mat); top.position.set(.08 * dir, y + 1.68, 0); g.add(top); g.rotation.y = -.35 * dir; return g;
+}
+/* Tube krim: bulat di bawah (tutup), pipih di atas */
+function tube(r, h, draw, capMat, capH = .85) {
+  const g = new THREE.Group(), N = 128, M = 60, pos = [], uv = [], idx = [], crimp = .93;
+  for (let j = 0; j <= M; j++) { const v = j / M, k = Math.min(1, v / crimp), e = k * k * (3 - 2 * k) * .55 + k * .45, rx = r * (1 + .3 * e), rz = v >= crimp ? .035 : r * (1 - e) + .035 * e;
+    for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2 + Math.PI; pos.push(Math.sin(a) * rx, capH + v * h, Math.cos(a) * rz); uv.push(i / N, v); } }
+  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); q.setIndex(idx); q.computeVertexNormals();
+  const t = tex(2 * Math.PI * r, h, big((x, w, hh, cx) => { draw(x, w, hh, cx); for (let i = 0; i < w; i += 5) rect(x, i, 0, 1.6, hh * (1 - crimp), 'rgba(0,0,0,.10)'); }));
+  g.add(new THREE.Mesh(q, new THREE.MeshPhysicalMaterial({ map: t, roughness: .34, clearcoat: .45, clearcoatRoughness: .2, side: 2 })));
+  g.add(cap(r * .93, capH, 0, capMat, { ribs: 0, bevel: .06 })); return g;
+}
+const G = (...a) => { const g = new THREE.Group(); a.forEach(m => g.add(m)); return g; };
+
+const P = {
+  /* ---- kategori ---- */
+  'cat-personal': () => G(body(1.12, 5.2, .5, .25, plastic(0xffffff), { shoulder: .5 }), label(1.12, 3.5, .45, big((x, w, h, cx) => {
+    rect(x, 0, 0, w, h, '#ffffff'); rect(x, 0, 0, w, 62, '#0d6b4f'); rect(x, 0, 175, w, h - 175, '#12805e'); leaf(x, cx - 60, 300, 70, '#0d6b4f', .6); leaf(x, cx + 70, 290, 60, '#1b9a72', -.7);
+    T(x, 'AVENA BOTANICS', cx, 38, 15, '#e7ffd1', 700, 1.5); T(x, 'CLEANSE', cx, 112, 34, '#0d6b4f', 800, 1); T(x, 'Gentle daily body wash', cx, 134, 12, '#3f5d52', 500); T(x, 'ALOE + GREEN TEA', cx, 155, 10.5, '#3f5d52', 700, 1);
+    T(x, 'pH balanced', cx, 215, 14, '#fff', 600); T(x, '500 ml', cx, 330, 14, '#fff', 600); })), pump(5.2, .62, plastic(0xffffff))),
+  'cat-diabetic': () => G(body(1.5, 4.1, 1.12, .2, glossy(0x15171a), { shoulder: .5 }), cap(1.3, .85, 4.05, plastic(0x17181b)), label(1.5, 2.75, .42, big((x, w, h, cx) => {
+    rect(x, 0, 0, w, h, '#1b1e20'); rect(x, 0, h - 62, w, 62, '#2fae57'); rect(x, 0, h - 66, w, 3, '#b6f36b'); x.strokeStyle = '#8be04e'; x.lineWidth = 4; x.beginPath(); x.moveTo(cx - 16, 52); x.lineTo(cx, 22); x.lineTo(cx + 16, 52); x.stroke();
+    T(x, 'VITALINE', cx, 74, 12, '#c9d1cc', 600, 3); T(x, 'GLYTRIM', cx, 122, 46, '#ffffff', 800, 1); T(x, 'Blood sugar support', cx, 147, 14.5, '#b6f36b', 600); T(x, 'Cinnamon + Chromium', cx, 168, 12, '#c9d1cc', 500); T(x, '120 CAPSULES', cx, h - 25, 15, '#fff', 700, 1.5); sideInfo(x, w, h - 60, cx, 150, '#5d6663'); }))),
+  'cat-supplement': () => G(body(1.5, 4.5, 1.1, .2, plastic(0xffffff), { shoulder: .6 }), cap(1.28, .9, 4.45, plastic(0x5b3a8c)), label(1.5, 3.05, .42, big((x, w, h, cx) => {
+    rect(x, 0, 0, w, h, '#fffaf2'); rect(x, 0, 82, w, 132, '#ef6a1f'); rect(x, 0, 214, w, 8, '#5b3a8c'); rect(x, 0, 222, w, h - 222, '#1e8fb5'); rect(x, cx - 48, 18, 96, 46, '#f59a1b', 10); T(x, 'sun', cx, 51, 36, '#fff', 800);
+    T(x, 'Calcium', cx, 128, 40, '#fff', 800); T(x, 'D-Glucarate', cx, 162, 27, '#fff', 700); T(x, '500 mg', cx, 190, 18, '#ffe9c9', 700); T(x, 'Detoxification support*', cx, 247, 12.5, '#fff', 600); T(x, '90 VEG CAPSULES', cx, 276, 14, '#fff', 800, 1); sideInfo(x, w, h, cx, 150, '#fff'); }))),
+  'cat-devices': () => { const g = new THREE.Group(), b = new THREE.Mesh(new RoundedBoxGeometry(2.1, 4.7, .9, 10, .38), plastic(0x1b1d20, { roughness: .45 })); b.position.y = 2.6; g.add(b);
+    const p = new THREE.Mesh(new RoundedBoxGeometry(1.62, 3.9, .1, 8, .05), glossy(0x0b0c0e)); p.position.set(0, 2.65, .43); g.add(p);
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.0), new THREE.MeshBasicMaterial({ map: tex(1.3, 1, big((x, w, h, cx) => { const l = x.createLinearGradient(0, 0, w, h); l.addColorStop(0, '#8dffb4'); l.addColorStop(1, '#35d982'); rect(x, 0, 0, w, h, l, 8); T(x, '5.4', cx - 8, 66, 54, '#06331c', 800); T(x, 'mmol/L', cx + 22, 86, 14, '#06331c', 700); T(x, '08:30', 26, 18, 12, '#06331c', 700); }), 500) })); s.position.set(0, 3.55, .486); g.add(s);
+    const k = (y, r, m) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .1, 48), m); c.rotation.x = Math.PI / 2; c.position.set(0, y, .5); g.add(c); }; k(2.35, .34, plastic(0x2c3034)); k(1.6, .2, plastic(0x00a36c));
+    const n = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .4), new THREE.MeshBasicMaterial({ transparent: true, map: tex(1.3, .4, big((x, w, h, cx) => T(x, 'GlucoLeader', cx, 25, 19, '#e8ecea', 700)), 500) })); n.position.set(0, 1.02, .486); g.add(n);
+    const st = new THREE.Mesh(new RoundedBoxGeometry(.5, 1.0, .07, 4, .03), plastic(0xffffff)); st.position.set(0, 5.35, 0); g.add(st); const st2 = new THREE.Mesh(new THREE.BoxGeometry(.5, .16, .075), plastic(0x1f9bd1)); st2.position.set(0, 5.6, 0); g.add(st2); g.rotation.set(0, -.42, -.07); return g; },
+  'cat-baby': () => G(body(1.35, 5.3, .95, .1, plastic(0xffffff), { shoulder: .45 }), cap(1.0, .62, 5.28, plastic(0xffffff), { ribs: 0, bevel: .16 }), label(1.35, 4.0, .5, big((x, w, h, cx) => {
+    rect(x, 0, 0, w, h, '#ffffff'); rect(x, cx - 70, 26, 140, 34, '#39a66b', 17); T(x, 'BABYNEST', cx, 49, 18, '#fff', 800, 1); T(x, 'POWDER', cx, 112, 35, '#17427a', 800, 1); T(x, 'Soft & talc free', cx, 136, 14, '#4d6b90', 600);
+    x.fillStyle = '#17427a'; x.beginPath(); x.moveTo(0, 220); for (let i = 0; i <= w; i += 4) x.lineTo(i, 216 + Math.sin((i - cx) / 48) * 14); x.lineTo(w, h); x.lineTo(0, h); x.fill(); x.fillStyle = '#8fd0f5'; x.beginPath(); x.arc(cx, 292, 34, 0, 7); x.fill(); T(x, '♥', cx, 306, 40, '#fff', 800); T(x, '400 g', cx, 366, 15, '#fff', 700); }))),
+  'cat-hair': () => G(body(1.4, 4.6, .5, .25, glossy(0x2a1408), { shoulder: .75 }), label(1.4, 3.1, .42, big((x, w, h, cx) => {
+    rect(x, 0, 0, w, h, '#17110c'); rect(x, 0, 8, w, 3, '#d6a545'); rect(x, 0, h - 11, w, 3, '#d6a545'); T(x, 'TROPIC HERITAGE', cx, 44, 14.5, '#d6a545', 700, 1.5); T(x, 'Black', cx, 88, 38, '#fff3d6', 800); T(x, 'Castor Oil', cx, 124, 36, '#fff3d6', 800); T(x, 'Strengthen & nourish', cx, 148, 13.5, '#d6a545', 600);
+    for (let i = 0; i < 7; i++) leaf(x, cx + Math.sin((i - 3) * .5) * 46, 222 - Math.cos((i - 3) * .5) * 34, 32, i % 2 ? '#4c8c2f' : '#6cb13e', (i - 3) * .5); rect(x, cx - 8, 218, 16, 16, '#b3322a', 8); T(x, '355 ml', cx, 284, 14, '#d6a545', 700); sideInfo(x, w, h, cx, 140, '#6b5532'); })), pump(4.6, .6, plastic(0x121212), -1)),
+  /* ---- produk ---- */
+  'p-super': () => G(body(1.55, 4.3, 1.15, .2, glossy(0x2a130a), { shoulder: .5 }), cap(1.32, .9, 4.25, plastic(0x141416)), label(1.55, 2.95, .42, big((x, w, h, cx) => {
+    const l = x.createLinearGradient(cx - 150, 0, cx + 150, h); l.addColorStop(0, '#8d7bea'); l.addColorStop(.5, '#b9a3f2'); l.addColorStop(1, '#ff9a5a'); rect(x, 0, 0, w, h, l); rect(x, cx - 44, 22, 88, 88, '#1c1633', 44); T(x, 'moon', cx, 62, 22, '#fff', 700); T(x, 'well', cx, 84, 22, '#fff', 700);
+    T(x, 'SuperYou®', cx, 160, 42, '#1c1633', 700); T(x, 'Daily mood & energy', cx, 186, 15.5, '#1c1633', 600); T(x, 'Ashwagandha + B12', cx, 208, 13, '#3a2f63', 500); T(x, '500 mg  ·  60 tablets', cx, 262, 15, '#1c1633', 700); sideInfo(x, w, h, cx, 155, '#4a3d7d'); }))),
+  'p-lotion': () => G(body(1.3, 4.9, .48, .25, plastic(0xf4f2ee), { shoulder: .5 }), label(1.3, 3.6, .5, big((x, w, h, cx) => {
+    rect(x, 0, 0, w, h, '#f6f4f0'); T(x, 'AURÉA', cx, 78, 42, '#b98a35', 600, 5); T(x, 'SKIN RITUAL', cx, 102, 13, '#8a7b5c', 600, 4); for (let i = 0; i < 12; i++) leaf(x, cx + Math.sin(i * Math.PI / 6) * 32, 190 - Math.cos(i * Math.PI / 6) * 32, 19, '#b98a35', i * Math.PI / 6); rect(x, cx - 9, 181, 18, 18, '#f6f4f0', 9);
+    T(x, 'Body lotion', cx, 278, 19, '#57503f', 600); T(x, 'Vitamin E + Shea', cx, 300, 13.5, '#8a7b5c', 500); T(x, '250 ml', cx, 330, 13, '#8a7b5c', 600); })), pump(4.9, .58, plastic(0x2a2b2e), -1)),
+  'p-fertility': () => G(body(1.5, 4.4, 1.12, .2, glossy(0xf7f7f3, { roughness: .16 }), { shoulder: .5 }), cap(1.3, .85, 4.35, plastic(0x151517)), label(1.5, 3.1, .4, big((x, w, h, cx) => {
+    rect(x, 0, 0, w, h, '#ffffff'); rect(x, 0, 186, w, 92, '#58b947'); rect(x, 0, 278, w, 4, '#1d5c2c'); T(x, 'NUVA', cx, 54, 40, '#2c8a3d', 800, 3); icons(x, cx, 84, '#2c8a3d'); T(x, 'ADVANCED', cx, 126, 22, '#1d2b20', 800, 1); T(x, 'FERTILITY', cx, 154, 32, '#1d2b20', 800, 1); T(x, 'SUPPORT SUPPLEMENT', cx, 174, 12, '#4c5c50', 700, 1);
+    T(x, 'Folate · CoQ10 · Zinc', cx, 224, 17, '#fff', 700); T(x, '60 capsules', cx, 252, 15, '#eaffdf', 600); sideInfo(x, w, h, cx, 150, '#9db7a1'); }))),
+  'p-lactation': () => G(body(1.5, 4.2, 1.14, .2, plastic(0xffffff), { shoulder: .5 }), cap(1.32, .85, 4.15, plastic(0xffffff)), label(1.5, 2.9, .42, big((x, w, h, cx) => {
+    rect(x, 0, 0, w, h, '#ffffff'); x.fillStyle = '#7a4cc2'; x.beginPath(); x.moveTo(0, 190); for (let i = 0; i <= w; i += 4) x.lineTo(i, 188 - Math.sin((i - cx) / 90) * 22); x.lineTo(w, h); x.lineTo(0, h); x.fill(); rect(x, cx - 116, 26, 58, 22, '#7a4cc2', 11); T(x, 'mom', cx - 87, 42, 14, '#fff', 700); T(x, 'Fairbloom', cx + 18, 46, 26, '#3c2a63', 700);
+    T(x, 'Complete', cx, 94, 32, '#2a1c4d', 800); T(x, 'Lactation', cx, 126, 32, '#2a1c4d', 800); T(x, 'Support', cx, 157, 32, '#2a1c4d', 800); T(x, 'Nursing supplement', cx, 236, 14.5, '#fff', 600); T(x, '78 capsules', cx, 260, 14.5, '#e6d8ff', 600); sideInfo(x, w, h, cx, 150, '#b9a6de'); }))),
+  'p-sunscreen': () => tube(1.12, 5.0, (x, w, h, cx) => { rect(x, 0, 0, w, h, '#17181a'); rect(x, 0, 235, w, h - 235, '#f4c21b'); rect(x, 0, 228, w, 7, '#ffffff'); T(x, 'de.', cx - 34, 96, 38, '#fff', 700); T(x, 'café', cx + 24, 96, 38, '#fff', 300); T(x, 'RENEWAL CREAM', cx, 128, 14, '#f4c21b', 700, 1.5); T(x, 'Caffeine + Niacinamide', cx, 150, 12, '#c9c9c9', 500); T(x, 'FACE & BODY', cx, 286, 19, '#17181a', 800, 1); T(x, 'Firming daily care', cx, 310, 13, '#17181a', 600); T(x, '100 ml', cx, 452, 15, '#17181a', 700); }, plastic(0x17181a)),
+  'p-moist': () => tube(1.3, 4.7, (x, w, h, cx) => { rect(x, 0, 0, w, h, '#ffffff'); const l = x.createLinearGradient(0, 190, 0, h); l.addColorStop(0, '#3aa0e8'); l.addColorStop(1, '#0f56b3'); x.fillStyle = l; x.beginPath(); x.moveTo(0, 230); for (let i = 0; i <= w; i += 4) x.lineTo(i, 226 + Math.sin((i - cx) / 60) * 26); x.lineTo(w, h); x.lineTo(0, h); x.fill(); T(x, 'CeraLux', cx, 108, 44, '#0f56b3', 700); T(x, 'Moisturizing Cream', cx, 138, 17, '#2d3c50', 600); T(x, 'with 3 essential ceramides', cx, 160, 12, '#5b6b80', 500); T(x, 'Dry to very dry skin', cx, 306, 15, '#fff', 600); T(x, '177 ml', cx, 420, 15, '#fff', 700); }, plastic(0xffffff)),
+  'p-omega': () => G(body(1.5, 4.4, 1.12, .2, plastic(0xffffff), { shoulder: .55 }), cap(1.3, .85, 4.35, plastic(0xffffff)), label(1.5, 3.0, .42, big((x, w, h, cx) => {
+    rect(x, 0, 0, w, h, '#ffffff'); rect(x, 0, 0, w, 138, '#e8642a'); T(x, 'NORDIC', cx, 44, 20, '#fff', 800, 4); T(x, 'OCEAN LABS', cx, 64, 12.5, '#ffd9c4', 700, 3); for (let i = 0; i < 3; i++) { const g = x.createRadialGradient(cx - 46 + i * 46 - 6, 92, 1, cx - 46 + i * 46, 100, 22); g.addColorStop(0, '#fff6cf'); g.addColorStop(.5, '#ffc23d'); g.addColorStop(1, '#d98512'); x.fillStyle = g; x.beginPath(); x.ellipse(cx - 46 + i * 46, 100, 19, 13, -.4, 0, 7); x.fill(); }
+    T(x, 'OMEGA 3', cx, 186, 43, '#24211f', 800); T(x, 'Fish Oil 1000 mg', cx, 212, 19, '#e8642a', 700); T(x, 'Heart · Brain · Joints', cx, 238, 14, '#5d5650', 600); T(x, '90 softgels', cx, 270, 15, '#24211f', 700); sideInfo(x, w, h, cx, 150, '#c9b3a6'); }))),
+  'p-sun': () => tube(1.12, 4.9, (x, w, h, cx) => { rect(x, 0, 0, w, h, '#ffffff'); rect(x, 0, 215, w, 150, '#ffb400'); T(x, 'innsol', cx, 108, 42, '#138a5a', 700); T(x, 'DAILY UV DEFENCE', cx, 134, 13, '#4d5b54', 700, 1); for (let i = 0; i < 16; i++) { x.save(); x.translate(cx, 265); x.rotate(i * Math.PI / 8); rect(x, -2.5, -40, 5, 14, '#fff', 2); x.restore(); } rect(x, cx - 21, 244, 42, 42, '#ffffff', 21); T(x, '50', cx, 273, 23, '#ff9a00', 800); T(x, 'SPF 50+  PA++++', cx, 336, 17, '#fff', 800); T(x, 'Aqua sun cream', cx, 396, 14, '#4d5b54', 600); T(x, '50 ml', cx, 450, 14, '#4d5b54', 600); }, plastic(0xffffff)),
+  'p-syrup': () => { const b = G(body(1.18, 2.75, .62, .02, plastic(0xf2b21c, { roughness: .2 }), { shoulder: .22 }), body(1.26, 3.7, .6, .3, glass(0xfff3c8, .32), { shoulder: .75 }), cap(.72, .7, 3.65, plastic(0xffffff), { ribs: 44 }), label(1.26, 1.75, .5, big((x, w, h, cx) => { rect(x, 0, 0, w, h, '#ffffff'); rect(x, 0, 0, w, 40, '#e85a24'); T(x, 'SYRUP', cx, 28, 18, '#fff', 800, 3); T(x, 'Alatra', cx, 88, 38, '#1c6f3f', 800); T(x, 'Cetirizine 5 mg/5 ml', cx, 112, 13, '#48554d', 600); T(x, '60 ml', cx, 150, 15, '#e85a24', 700); })));
+    const f = (w, h, d) => new THREE.MeshPhysicalMaterial({ map: tex(w, h, big(d), 220), roughness: .55, clearcoat: .25 }); const fr = (x, w, h, cx) => { rect(x, 0, 0, w, h, '#ffffff'); rect(x, 0, h - 120, w, 120, '#1c8a4e'); rect(x, 0, h - 130, w, 10, '#e85a24'); T(x, 'Alatra', cx, 120, 56, '#1c6f3f', 800); T(x, 'Cetirizine syrup', cx, 150, 20, '#48554d', 600); T(x, 'Allergy relief', cx, 200, 22, '#e85a24', 700); T(x, '60 ml', cx, h - 50, 28, '#fff', 800); };
+    const sd = (x, w, h, cx) => { rect(x, 0, 0, w, h, '#f3f3f0'); rect(x, 0, h - 120, w, 120, '#17753f'); rect(x, 0, h - 130, w, 10, '#c94d1e'); facts(x, 22, 40, w - 44, h - 220, '#a9b0ab'); }; const wh = plastic(0xffffff);
+    const bx = new THREE.Mesh(new THREE.BoxGeometry(2.5, 4.9, 1.9), [f(1.9, 4.9, sd), f(1.9, 4.9, sd), wh, wh, f(2.5, 4.9, fr), wh]); bx.position.set(1.15, 2.45, -1.5); bx.rotation.y = -.38; b.position.set(-1.35, 0, .6); return G(b, bx); },
+  'p-saline': () => G(body(1.18, 3.75, .7, .02, glass(0xbfe0f5, .6), { shoulder: .22 }), body(1.28, 5.0, .62, .3, glass(0xe9f4fb, .35), { shoulder: .8 }), cap(.86, .95, 4.9, plastic(0x1f5fd0), { ribs: 50 }), label(1.28, 2.75, .6, big((x, w, h, cx) => { rect(x, 0, 0, w, h, '#ffffff'); rect(x, 0, 0, w, 52, '#1f5fd0'); rect(x, 0, h - 34, w, 34, '#e23b3b'); T(x, 'STERILE', cx, 35, 21, '#fff', 800, 3); T(x, 'Emoral', cx, 106, 42, '#1a2c4d', 800); T(x, 'Oral rehydration', cx, 134, 16, '#1f5fd0', 700); T(x, 'Electrolyte solution', cx, 156, 14, '#55637a', 600); facts(x, cx - 70, 172, 140, 44, '#9fb0c8'); T(x, '500 ml', cx, h - 11, 17, '#fff', 800); sideInfo(x, w, h, cx, 128, '#b9c6d8'); }))),
+  'p-allergy': () => G(body(1.55, 4.1, 1.2, .2, plastic(0xdbeaf5), { shoulder: .45 }), cap(1.38, .95, 4.05, plastic(0xf8fbfd)), label(1.55, 2.95, .4, big((x, w, h, cx) => { rect(x, 0, 0, w, h, '#cfe4f4'); rect(x, 0, 0, w, 60, '#ffffff'); T(x, 'curalet', cx - 50, 42, 29, '#1c77b8', 700); T(x, 'Allergy Relief', cx, 108, 35, '#12496f', 800); T(x, 'Loratadine 10 mg', cx, 138, 23, '#1c77b8', 700); T(x, 'Non-drowsy · 24 hour', cx, 166, 15, '#3c6887', 600); rect(x, cx - 92, 196, 184, 54, '#1c77b8', 8); T(x, '365 Tablets', cx, 232, 25, '#fff', 800); sideInfo(x, w, h, cx, 155, '#7fa9c6'); }))),
+  'p-hyaluronic': () => G(body(1.5, 4.5, 1.12, .2, plastic(0xffffff), { shoulder: .55 }), cap(1.3, .9, 4.45, plastic(0xffffff)), label(1.5, 3.15, .42, big((x, w, h, cx) => { rect(x, 0, 0, w, h, '#ffffff'); x.fillStyle = '#ffd21f'; x.beginPath(); x.moveTo(0, 250); for (let i = 0; i <= w; i += 4) x.lineTo(i, 236 + Math.sin((i - cx) / 55) * 24); x.lineTo(w, h); x.lineTo(0, h); x.fill(); leaf(x, cx + 70, 226, 44, '#8cc63e', .9); leaf(x, cx + 32, 240, 38, '#b7db57', 1.4); rect(x, cx - 72, 20, 144, 34, '#2f9a3f', 8); T(x, 'QUANTRA', cx, 44, 21, '#fff', 800, 1); T(x, 'hyaluronic', cx, 108, 42, '#2f7d32', 700); T(x, 'acid', cx, 146, 42, '#2f7d32', 700); T(x, 'Skin & joint nutrition', cx, 174, 14.5, '#56704f', 600); T(x, '30 capsules', cx - 40, 294, 15, '#4c3d00', 700); sideInfo(x, w, h, cx, 150, '#b7c9a5'); }))),
+  'p-collagen': () => G(body(1.75, 4.7, 1.35, .2, plastic(0xe9e9e6), { shoulder: .6 }), cap(1.52, 1.0, 4.65, plastic(0xdcdcd9)), label(1.75, 3.3, .42, big((x, w, h, cx) => { rect(x, 0, 0, w, h, '#f5f5f2'); x.strokeStyle = '#dff03a'; x.lineWidth = 16; x.strokeRect(cx - 142, 14, 284, h - 28); rect(x, cx - 150, 0, 300, 44, '#dff03a'); T(x, 'BOS NUTRITION', cx, 30, 19, '#1c1c1a', 800, 2); ['10 g', 'TYPE I', 'PURE'].forEach((s, i) => { rect(x, cx - 112 + i * 78, 62, 68, 24, '#1c1c1a', 4); T(x, s, cx - 78 + i * 78, 79, 13, '#fff', 700); });
+    T(x, 'COLLAGEN', cx, 146, 45, '#1c1c1a', 800); x.save(); x.translate(cx, 194); x.rotate(-.05); T(x, 'Type 1', 0, 0, 43, '#1c1c1a', 300); x.restore(); T(x, 'Hydrolysed marine peptides', cx, 226, 14, '#5c5c56', 600); ['Skin', 'Hair', 'Nails'].forEach((s, i) => { rect(x, cx - 112 + i * 78, 248, 68, 26, '#dff03a', 13); T(x, s, cx - 78 + i * 78, 266, 14, '#1c1c1a', 700); }); T(x, '300 g', cx, 302, 15, '#1c1c1a', 700); }))),
+};
+
+const shadowTex = tex(4, 4, big(x => { const g = x.createRadialGradient(200, 200, 10, 200, 200, 195); g.addColorStop(0, 'rgba(20,28,26,.50)'); g.addColorStop(.45, 'rgba(20,28,26,.24)'); g.addColorStop(1, 'rgba(20,28,26,0)'); x.fillStyle = g; x.fillRect(0, 0, 400, 400); }), 128);
+async function shoot(name) {
+  const s = new THREE.Scene(); s.environment = env; s.environmentIntensity = .78;
+  const k = new THREE.DirectionalLight(0xffffff, .9); k.position.set(-4, 7, 8); s.add(k);
+  const o = P[name](); s.add(o);
+  const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(z.x * 1.32, Math.max(z.z, 1.6) * 1.35), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.set(c.x, .004, c.z); sh.renderOrder = -1; s.add(sh);
+  const fov = 16, cam = new THREE.PerspectiveCamera(fov, W / H, .1, 200), t = Math.tan(fov * Math.PI / 360), fit = Math.max(z.y * 1.0 / .84, z.x / (W / H) / .84);
+  const d = fit / 2 / t + z.z / 2; cam.position.set(c.x, c.y + d * .085, c.z + d); cam.lookAt(c.x, c.y, c.z); R.render(s, cam);
+  const q = document.createElement('canvas'); q.width = W; q.height = H; const x = q.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(R.domElement, 0, 0, W, H);
+  const blob = await new Promise(r => q.toBlob(r, 'image/webp', .92)); await fetch(`/save/${name}.webp`, { method: 'POST', body: blob });
+  const i = new Image(); i.src = URL.createObjectURL(blob); i.title = name; document.getElementById('g').append(i);
+}
+const only = new URLSearchParams(location.search).get('n'); let err = 0;
+for (const n of only ? only.split(',') : Object.keys(P)) { try { await shoot(n); } catch (e) { err++; document.body.append(n + ': ' + e.message); console.error(n, e); } await new Promise(r => setTimeout(r, 20)); }
+document.title = `Studio selesai, ${err} galat`;
+</script>

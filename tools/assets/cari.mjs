@@ -1,0 +1,8 @@
+// Uji kolom cari: node cari.mjs
+import p from 'puppeteer-core'; const U='http://localhost:8090/',D='D:/pharamacy/tools/shots/',ms=t=>new Promise(r=>setTimeout(r,t));
+const b=await p.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true}); const errs=[];
+for(const w of [1440,390]){const g=await b.newPage(); g.on('pageerror',e=>errs.push(e.message)); await g.setViewport({width:w,height:800,isMobile:w<900,hasTouch:w<900}); await g.goto(U+'shop/',{waitUntil:'load'}); if(w<900){await g.click('[data-mh-find]'); await ms(300);}
+const I='.mh-search input[type=search]'; await g.click('.mh-search button'); await ms(700); console.log(w,'kosong, klik ikon:',g.url(),'| fokus',await g.$eval(I,e=>document.activeElement===e)); await g.type(I,'   '); await g.keyboard.press('Enter'); await ms(700); console.log('  spasi saja:',g.url()); await g.type(I,' omega '); await Promise.all([g.waitForNavigation(),g.keyboard.press('Enter')]); console.log('  omega:',g.url(),'|',await g.$eval('h1',e=>e.innerText)); await g.close();}
+// ringkasan checkout di tengah gulir
+const g=await b.newPage(); await g.setViewport({width:1440,height:800}); await g.goto(U+'shop/',{waitUntil:'load'}); await g.$eval('.mh-card .ajax_add_to_cart',e=>e.click()); await ms(2200); await g.goto(U+'checkout/',{waitUntil:'load'}); await ms(1500); await g.evaluate(()=>scrollTo({top:420,behavior:'instant'})); await ms(500); console.log('ringkasan di tengah gulir, jarak dari header:',await g.evaluate(()=>Math.round(document.querySelector('.mh-co__sum').getBoundingClientRect().top-document.querySelector('.mh-header').getBoundingClientRect().bottom))); await g.screenshot({path:D+'st-co-mid.png'});
+console.log(errs.join('\n')||'tanpa galat'); await b.close();

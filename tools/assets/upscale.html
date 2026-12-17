@@ -1,0 +1,23 @@
+<!doctype html><meta charset=utf-8><title>Upscale</title><body><pre id=l></pre>
+<script src="node_modules/@tensorflow/tfjs/dist/tf.min.js"></script>
+<script src="node_modules/@upscalerjs/esrgan-medium/dist/umd/models/esrgan-medium/src/x4/index.min.js"></script>
+<script src="node_modules/upscaler/dist/browser/umd/upscaler.min.js"></script>
+<script>
+const log = t => { document.getElementById('l').textContent += t + '\n'; };
+window.run = async names => {
+  const def = window.ESRGANMedium4x;
+  const model = typeof def === 'function' ? def() : def;
+  const up = new Upscaler({ model: { ...model, path: '/node_modules/@upscalerjs/esrgan-medium/models/x4/model.json' } });
+  for (const n of names) {
+    const t = performance.now();
+    const img = new Image(); img.src = `src/p-${n}.png`; await img.decode();
+    const out = await up.upscale(img, { patchSize: 48, padding: 4, progress: p => { document.title = n + " " + Math.round(p * 100) + "%"; }, output: 'base64' });
+    const blob = await (await fetch(out)).blob();
+    await fetch(`/save/up-${n}.png`, { method: 'POST', body: blob });
+    log(`${n} ${Math.round(performance.now() - t)}ms`);
+  }
+  log('SELESAI');
+};
+log('backend ' + tf.getBackend() + ' globals ' + Object.keys(window).filter(k => /esrgan/i.test(k)));
+setTimeout(() => run((new URLSearchParams(location.search).get('n') || 'av1').split(',')).catch(e => log('ERR ' + e.stack)), 500);
+</script></body>

@@ -1,0 +1,7 @@
+import p from 'puppeteer-core'; const U='http://localhost:8090/',ms=t=>new Promise(r=>setTimeout(r,t));
+const b=await p.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true}); const g=await b.newPage(); await g.setViewport({width:1440,height:950}); await g.goto(U,{waitUntil:'load'});
+await g.click('.mh-loc button'); await g.click('#mh-city [data-mh-city="Bandung"]'); await ms(1800); await g.reload({waitUntil:'load'}); console.log('lokasi setelah muat ulang:',await g.$eval('[data-mh-city-name]',e=>e.textContent));
+await g.click('.mh-menu button'); console.log('kategori terbuka:',await g.$eval('#mh-cats',e=>!e.hidden&&e.children.length)); await g.keyboard.press('Escape'); console.log('tertutup dengan Escape:',await g.$eval('#mh-cats',e=>e.hidden));
+await g.$eval('[data-mh-next]',e=>{e.scrollIntoView({block:'center',behavior:'instant'});}); await ms(400); await g.click('[data-mh-next]'); await ms(1200); console.log('geser testimoni:',await g.$eval('[data-mh-track]',e=>Math.round(e.scrollLeft)));
+await g.goto(U+'?s=krim&post_type=product',{waitUntil:'load'}); console.log('cari "krim":',await g.$$eval('.mh-card',e=>e.length),'produk');
+await g.setViewport({width:390,height:844,isMobile:true,hasTouch:true}); await g.goto(U,{waitUntil:'load'}); await g.click('.mh-burger'); console.log('laci mobile:',await g.$eval('#mh-drawer',e=>e.open)); await g.click('[data-mh-close]'); console.log('laci tertutup:',await g.$eval('#mh-drawer',e=>!e.open)); await b.close();

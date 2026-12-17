@@ -1,0 +1,6 @@
+// Foto semua bagian akun (dulu: tools/account-fixtures.php): node akun.mjs <awalan> [lebar,...]
+import p from 'puppeteer-core'; import fs from 'fs'; const [,,pre,ws='1440,390']=process.argv,U='http://localhost:8090/my-account/',D='D:/pharamacy/tools/shots/',ms=t=>new Promise(r=>setTimeout(r,t)); const k=JSON.parse(fs.readFileSync('D:/pharamacy/.local/uji-kuki.json'));
+const b=await p.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true}); const errs=[];
+for(const w of ws.split(',').map(Number)){const x=await b.createBrowserContext(),g=await x.newPage(); g.on('pageerror',e=>errs.push(w+' '+e.message)); g.on('response',r=>r.status()>=400&&errs.push(r.status()+' '+r.url())); await x.setCookie({...k,domain:'localhost',path:'/',httpOnly:true}); await g.setViewport({width:w,height:w<700?812:900,isMobile:w<900,hasTouch:w<900});
+for(const [n,u] of [['dash',''],['orders','orders/'],['addr','edit-address/'],['bill','edit-address/billing/'],['acc','edit-account/']]){await g.goto(U+u,{waitUntil:'load'}); await ms(700); await g.screenshot({path:D+pre+w+'-'+n+'.png',fullPage:true}); console.log(w,n,await g.evaluate(()=>document.documentElement.scrollWidth),'tinggi',await g.evaluate(()=>document.documentElement.scrollHeight),await g.$eval('h1',e=>e.innerText));}}
+console.log(errs.join('\n')||'tanpa galat'); await b.close();

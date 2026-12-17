@@ -1,0 +1,23 @@
+<!doctype html><meta charset=utf-8><title>Cutout</title><body style="margin:0;background:#006953"><canvas id=c style="height:100vh"></canvas><script>
+(async()=>{
+ const im=new Image();im.src='out/up-doctor.png';await im.decode();
+ const N=1740,c=document.getElementById('c');c.width=c.height=N;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,N,N);
+ const d=x.getImageData(0,0,N,N),p=d.data,n=N*N,a=new Float32Array(n),S=N/512,ss=(l,h,v)=>{v=Math.min(1,Math.max(0,(v-l)/(h-l)));return v*v*(3-2*v)};
+ for(let i=0;i<n;i++){const r=p[i*4],g=p[i*4+1],b=p[i*4+2];
+   // warna latar = keluarga hijau (r rendah, g-r besar). Huruf PHARMACY juga keluarga ini.
+   const k=(g-r)/100,gb=(g-b); let v=1-k; if(b>g+6) v=Math.max(v,ss(0,40,b-g)); a[i]=Math.floor(i/N)/S>415?ss(.42,.92,v):ss(.12,.9,v);}
+ // komponen utama
+ const lab=new Int32Array(n),q=new Int32Array(n);let best=0,bs=0,L=0;
+ for(let s=0;s<n;s++){if(lab[s]||a[s]<.5)continue;L++;let h=0,t=0;q[t++]=s;lab[s]=L;while(h<t){const i=q[h++],X=i%N;for(const j of[i-N,i+N,X?i-1:-1,X<N-1?i+1:-1])if(j>=0&&j<n&&!lab[j]&&a[j]>=.5){lab[j]=L;q[t++]=j}}if(t>bs){bs=t;best=L}}
+ // dilasi 5px agar rambut halus ikut
+ let m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=lab[i]===best?1:0;
+ for(let k=0;k<7;k++){const z=m.slice();for(let i=N;i<n-N;i++)if(!m[i]&&(m[i-1]||m[i+1]||m[i-N]||m[i+N]))z[i]=1;m=z}
+ for(let i=0;i<n;i++)if(!m[i])a[i]=0;
+ // isi lubang di dalam tubuh: area yang tak terjangkau dari tepi
+ const out=new Uint8Array(n);let h=0,t=0;const push=i=>{if(!out[i]&&a[i]<.97){out[i]=1;q[t++]=i}};for(let i=0;i<N;i++){push(i);push(i*N);push(i*N+N-1)}
+ while(h<t){const i=q[h++],X=i%N;if(i>=N)push(i-N);if(i<n-N)push(i+N);if(X)push(i-1);if(X<N-1)push(i+1)}
+ for(let i=0;i<n;i++)if(!out[i])a[i]=1;
+ for(let y=388*S|0;y<500*S;y++)for(let X=466*S|0;X<N;X++)a[y*N+X]=0;
+ for(let i=0;i<n;i++){const A=a[i];if(A>0&&A<1){const B=[0,105,83];for(let k=0;k<3;k++)p[i*4+k]=Math.min(255,Math.max(0,(p[i*4+k]-(1-A)*B[k])/A))}p[i*4+3]=A*255}
+ x.putImageData(d,0,0);const b=await new Promise(r=>c.toBlob(r,'image/webp',.9));await fetch('/save/doctor.webp',{method:'POST',body:b});document.title='selesai '+b.size;
+})()</script></body>

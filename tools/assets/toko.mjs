@@ -1,0 +1,5 @@
+// Tampilan halaman belanja: node toko.mjs <awalan> [jalur]
+import p from 'puppeteer-core'; const [,,pre='s-',path='shop/']=process.argv,U='http://localhost:8090/',D='D:/pharamacy/tools/shots/',ms=t=>new Promise(r=>setTimeout(r,t));
+const b=await p.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+for(const [w,h] of [[1440,900],[1024,768],[768,1000],[390,812],[320,640]]){const g=await (await b.createBrowserContext()).newPage(); const errs=[]; g.on('pageerror',e=>errs.push(e.message)); await g.setViewport({width:w,height:h,isMobile:w<900,hasTouch:w<900}); await g.goto(U+path,{waitUntil:'load'}); await ms(600); await g.screenshot({path:D+pre+w+'-atas.png'}); await g.evaluate(async()=>{for(let y=0;y<document.body.scrollHeight;y+=500){scrollTo(0,y);await new Promise(r=>setTimeout(r,90));}scrollTo(0,0);}); await ms(400); await g.screenshot({path:D+pre+w+'.png',fullPage:true}); console.log(w,'lebar',await g.evaluate(()=>document.documentElement.scrollWidth),'kartu',await g.$$eval('.mh-card',e=>e.length),errs.join()||'tanpa galat');}
+await b.close();

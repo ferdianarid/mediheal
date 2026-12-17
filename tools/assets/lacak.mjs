@@ -1,0 +1,4 @@
+// Foto halaman unggah resep: node resep.mjs <awalan> [lebar,...]
+import p from 'puppeteer-core'; const [,,pre,ws='1440,390']=process.argv; const b=await p.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true}),errs=[];
+for(const w of ws.split(',').map(Number)){const g=await b.newPage(); g.on('pageerror',e=>errs.push(e.message)); await g.setViewport({width:w,height:w<700?812:900,isMobile:w<900,hasTouch:w<900}); await g.goto('http://localhost:8090/lacak-pesanan/',{waitUntil:'load'}); await new Promise(r=>setTimeout(r,600)); await g.screenshot({path:'D:/pharamacy/tools/shots/'+pre+w+'.png',fullPage:true}); console.log(w,await g.evaluate(()=>document.documentElement.scrollWidth+' tinggi '+document.documentElement.scrollHeight));}
+console.log(errs.join()||'tanpa galat'); await b.close();

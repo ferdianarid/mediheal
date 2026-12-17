@@ -689,6 +689,9 @@ body .mh-pay__how img { width: 190px; height: 190px; border: 1px solid #e3e8e0; 
 .mh-write #respond .comment-form-cookies-consent label { margin: 0; font-weight: 400; }
 .mh-write #respond .comment-form-cookies-consent input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; }
 .mh-write #respond .form-submit { margin: 0; }
+.mh-write__note, #reviews .woocommerce-review__awaiting-approval { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 18px; padding: 12px 14px; border-radius: var(--mh-r); background: #fff; color: var(--mh-ink); font-size: 15px; font-style: normal; line-height: 1.5; }
+.mh-write__note .mh-i { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--mh-green); }
+#reviews .woocommerce-review__awaiting-approval { display: block; margin: 4px 0 10px; background: #fff6dc; }
 #reviews .stars { margin: 0 0 4px; }
 #reviews .stars span { display: inline-flex; }
 #reviews .stars a { display: grid; text-decoration: none; place-items: center; width: 44px; height: 44px; margin: 0; color: #c3cabf; font-size: 0; }

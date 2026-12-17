@@ -171,6 +171,30 @@ add_action( 'comment_form_after', function () {
 	}
 } );
 
+/*
+ * Ulasan dari akun yang sudah membeli produknya (pesanan dibayar) langsung tayang.
+ * Ulasan lain, atau yang berisi tautan, tetap diperiksa apoteker dulu.
+ */
+function mh_review_by_buyer( $user_id, $product_id ) {
+	return $user_id && 'product' === get_post_type( $product_id ) && wc_customer_bought_product( '', $user_id, $product_id );
+}
+add_filter( 'pre_comment_approved', function ( $approved, $data ) {
+	$user = (int) ( $data['user_id'] ?? 0 );
+	if ( ! in_array( $approved, array( 0, 1 ), true ) || 'review' !== ( $data['comment_type'] ?? '' ) || user_can( $user, 'moderate_comments' ) ) {
+		return $approved;
+	}
+	// Ulasan pernah disetujui tidak cukup: ulasan untuk produk yang belum dibeli tetap diperiksa.
+	return (int) ( mh_review_by_buyer( $user, (int) ( $data['comment_post_ID'] ?? 0 ) ) && ! preg_match( '#https?://|www\.#i', (string) ( $data['comment_content'] ?? '' ) ) );
+}, 20, 2 );
+add_action( 'comment_form_top', function () {
+	if ( is_product() ) {
+		$buyer = mh_review_by_buyer( get_current_user_id(), get_the_ID() );
+		echo '<p class="mh-write__note">' . mh_icon( $buyer ? 'verified' : 'clock' ) . '<span>' . esc_html( $buyer ? __( 'You bought this product, so your review appears right away.', 'mediheal' ) : __( 'Reviews from customers who bought this product appear right away. Other reviews appear after our pharmacist checks them.', 'mediheal' ) ) . '</span></p>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+} );
+add_filter( 'gettext_woocommerce', function ( $t, $text ) {
+	return 'Your review is awaiting approval' === $text ? __( 'Thank you. Only you can see this review until our pharmacist has checked it.', 'mediheal' ) : $t;
+}, 10, 2 );
 /* Kategori yang isinya sedikit dilengkapi produk terlaris, supaya barisnya penuh. */
 add_filter( 'woocommerce_related_products', function ( $ids, $product_id ) {
 	if ( count( $ids ) < 4 ) {

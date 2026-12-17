@@ -623,4 +623,7 @@ return array(
 	'Coupon not working?' => 'Kupon tidak bisa dipakai?',
 	'There are no coupons right now, but these products are discounted.' => 'Belum ada kupon saat ini, tetapi produk di bawah sedang diskon.',
 	'Discounted products' => 'Produk yang sedang diskon',
+	'You bought this product, so your review appears right away.' => 'Anda sudah membeli produk ini, jadi ulasan Anda langsung tampil.',
+	'Reviews from customers who bought this product appear right away. Other reviews appear after our pharmacist checks them.' => 'Ulasan dari pembeli produk ini langsung tampil. Ulasan lainnya tampil setelah dicek apoteker kami.',
+	'Thank you. Only you can see this review until our pharmacist has checked it.' => 'Terima kasih. Ulasan ini hanya terlihat oleh Anda sampai dicek apoteker kami.',
 );

@@ -15,6 +15,7 @@ function mh_icon( $name, $class = '' ) {
 		'menu'     => '<path d="M3.500 7h17M3.500 12h17M3.500 17h17"/>',
 		'mail'     => '<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="m4 7.500 8 6 8-6"/>',
 		'clock'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>',
+		'card'     => '<rect x="2.500" y="5.500" width="19" height="13" rx="2.500"/><path d="M2.500 10h19M6.500 14.500h4"/>',
 		'help'     => '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.600 2.250c-.7.350-1.100.9-1.100 1.750M12 16.750v.01"/>',
 		'return'   => '<path d="M8 5 4 9l4 4M4 9h10.500a5 5 0 0 1 0 10H8"/>',
 		'minus'    => '<path d="M5 12h14"/>',

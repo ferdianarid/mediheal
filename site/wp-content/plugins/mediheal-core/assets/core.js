@@ -317,6 +317,117 @@
 		done.querySelector('[data-mh-msg-again]').addEventListener('click', e => { e.preventDefault(); done.hidden = true; msgForm.hidden = false; msgForm.querySelector('#msg_text').focus(); });
 	}
 
+	/* Halaman Bantuan: cari jawaban, buka-tutup halus, tautan ke tiap pertanyaan, dan penanda topik. */
+	const faq = document.querySelector('[data-mh-faq]');
+	if (faq) {
+		const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const items = [...faq.querySelectorAll('[data-mh-faq-q-item]')], secs = [...faq.querySelectorAll('[data-mh-faq-sec]')];
+		const form = faq.querySelector('[data-mh-faq-search]'), input = faq.querySelector('[data-mh-faq-q]'), status = faq.querySelector('[data-mh-faq-status]');
+		const none = faq.querySelector('[data-mh-faq-none]'), popular = faq.querySelector('[data-mh-faq-popular]'), x = faq.querySelector('.mh-faq__clear');
+		const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+		const hay = new Map(items.map(d => [d, fold(d.closest('section').querySelector('h2').textContent + ' ' + d.textContent)]));
+		const label = new Map(items.map(d => [d, d.querySelector('summary span').innerHTML]));
+		const auto = new Set();
+		const i18n = (cfg.i18n && cfg.i18n.faq) || {};
+
+		/* Buka atau tutup satu pertanyaan dengan tinggi yang bergerak halus. */
+		const toggle = (d, open, still) => {
+			if (d.mhAnim) { d.mhAnim.cancel(); d.mhAnim = null; }
+			if (open === d.open && !d.mhClosing) return;
+			if (still || calm() || !d.animate) { d.open = open; d.mhClosing = false; return; }
+			const from = d.offsetHeight;
+			d.open = true;
+			const to = open ? d.scrollHeight : d.querySelector('summary').offsetHeight + (d.offsetHeight - d.clientHeight);
+			d.mhClosing = !open; d.style.overflow = 'hidden';
+			const a = d.animate({ height: [from + 'px', to + 'px'] }, { duration: open ? 280 : 220, easing: 'cubic-bezier(.2,.7,.2,1)' });
+			d.mhAnim = a;
+			a.onfinish = () => { d.mhAnim = null; d.mhClosing = false; d.style.overflow = ''; if (!open) d.open = false; };
+		};
+		items.forEach(d => d.querySelector('summary').addEventListener('click', e => {
+			e.preventDefault();
+			const open = !d.open || d.mhClosing;
+			toggle(d, open); auto.delete(d);
+			history.replaceState(null, '', open ? '#' + d.id : location.pathname + location.search);
+		}));
+
+		/* Tautan ke sebuah pertanyaan (dari "Sering ditanyakan", tautan lain, atau alamat). */
+		const reveal = (id, still) => {
+			const d = id && document.getElementById(id);
+			if (!d || !items.includes(d)) return null;
+			if (d.hidden) clear();
+			toggle(d, true, still);
+			return d;
+		};
+		document.addEventListener('click', e => {
+			const a = e.target.closest('a[href*="#"]');
+			if (!a || a.pathname !== location.pathname || a.hash.length < 2) return;
+			reveal(decodeURIComponent(a.hash.slice(1)));
+		}, true);
+		const fromHash = () => { const d = reveal(decodeURIComponent(location.hash.slice(1)), true); if (d) requestAnimationFrame(() => d.scrollIntoView({ block: 'start' })); };
+		addEventListener('hashchange', fromHash); addEventListener('popstate', fromHash);
+
+		/* Cari: semua kata harus ada di pertanyaan, jawaban, atau nama topiknya. */
+		const mark = (d, words) => {
+			const span = d.querySelector('summary span');
+			span.innerHTML = label.get(d);
+			if (!words.length) return;
+			const walk = document.createTreeWalker(span, NodeFilter.SHOW_TEXT), nodes = [];
+			while (walk.nextNode()) nodes.push(walk.currentNode);
+			const re = new RegExp('(' + words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+			nodes.forEach(n => {
+				if (!re.test(n.data)) return; re.lastIndex = 0;
+				const f = document.createDocumentFragment();
+				n.data.split(re).forEach((t, i) => { if (!t) return; if (i % 2) { const m = document.createElement('mark'); m.textContent = t; f.append(m); } else f.append(t); });
+				n.replaceWith(f);
+			});
+		};
+		const run = () => {
+			const q = fold(input.value), words = q ? q.split(' ') : [];
+			let hits = 0;
+			items.forEach(d => {
+				const ok = words.every(w => hay.get(d).includes(w));
+				d.hidden = !ok; if (ok) hits++;
+				mark(d, ok ? words : []);
+			});
+			secs.forEach(s => { s.hidden = !s.querySelector('[data-mh-faq-q-item]:not([hidden])') && !!words.length; });
+			// Sedikit hasil: langsung dibuka supaya jawabannya terbaca tanpa klik lagi.
+			auto.forEach(d => { if (d.hidden || !words.length || hits > 3) { toggle(d, false, true); auto.delete(d); } });
+			if (words.length && hits <= 3) items.forEach(d => { if (!d.hidden && !d.open) { toggle(d, true, true); auto.add(d); } });
+			x.hidden = !input.value;
+			if (popular) popular.hidden = !!words.length;
+			none.hidden = !words.length || hits > 0;
+			if (!none.hidden) none.querySelector('[data-mh-faq-word]').textContent = input.value.trim();
+			status.textContent = !words.length ? '' : hits ? (hits === 1 ? i18n.one : (i18n.many || '%d').replace('%d', hits)) : '';
+		};
+		let wait = 0;
+		const clear = () => { input.value = ''; run(); };
+		form.hidden = false;
+		form.addEventListener('submit', e => { e.preventDefault(); input.blur(); });
+		input.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(run, 120); });
+		input.addEventListener('keydown', e => { if (e.key === 'Escape' && input.value) { e.preventDefault(); clear(); } });
+		faq.querySelectorAll('[data-mh-faq-clear]').forEach(b => b.addEventListener('click', () => { clear(); input.focus(); }));
+		const start = new URLSearchParams(location.search).get('q');
+		if (start) { input.value = start; run(); }
+		fromHash();
+
+		/* Penanda topik yang sedang dibaca; di HP barisnya ikut bergeser. */
+		const links = new Map([...faq.querySelectorAll('[data-mh-faq-topic]')].map(a => [a.hash.slice(1), a]));
+		const bar = faq.querySelector('.mh-faq__nav ul');
+		const seen = new Map();
+		const pick = () => {
+			const on = secs.find(s => seen.get(s) && !s.hidden);
+			links.forEach((a, id) => {
+				const now = !!on && on.id === id;
+				if (now) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+				if (now && bar.scrollWidth > bar.clientWidth) bar.scrollTo({ left: a.offsetLeft - 16, behavior: calm() ? 'auto' : 'smooth' });
+			});
+		};
+		if ('IntersectionObserver' in window) {
+			const io = new IntersectionObserver(es => { es.forEach(e => seen.set(e.target, e.isIntersecting)); pick(); }, { rootMargin: '-35% 0px -55% 0px' });
+			secs.forEach(s => io.observe(s));
+		}
+	}
+
 	/* Halaman Promo: hitungan kupon mengikuti isi keranjang, tanpa menggeser produk yang sedang dilihat. */
 	const deals = document.querySelector('[data-mh-deals]');
 	if (deals && $) {

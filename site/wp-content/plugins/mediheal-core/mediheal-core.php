@@ -42,6 +42,7 @@ add_action( 'plugins_loaded', function () {
 	require MH_CORE_DIR . 'includes/shop.php';
 	require MH_CORE_DIR . 'includes/info.php';
 	require MH_CORE_DIR . 'includes/contact.php';
+	require MH_CORE_DIR . 'includes/faq.php';
 } );
 
 // Theme dan plugin memakai satu berkas bahasa, di folder languages plugin ini.
@@ -62,6 +63,11 @@ add_action( 'wp_enqueue_scripts', function () {
 		'user'  => get_current_user_id(),
 		'wish'  => mh_wish_get(),
 		'i18n'  => array(
+			'faq'      => array(
+				'one'  => __( '1 answer found', 'mediheal' ),
+				/* translators: %d: number of answers */
+				'many' => __( '%d answers found', 'mediheal' ),
+			),
 			'saved'    => __( 'Saved to wishlist', 'mediheal' ),
 			'removed'  => __( 'Removed from wishlist', 'mediheal' ),
 			'cleared'  => __( 'Wishlist cleared', 'mediheal' ),

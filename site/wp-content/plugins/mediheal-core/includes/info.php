@@ -35,6 +35,9 @@ add_filter( 'the_content', function ( $html ) {
 	if ( ! in_array( $kind, array( 'policy', 'faq' ), true ) || ! in_the_loop() || ! is_main_query() ) {
 		return $html;
 	}
+	if ( 'faq' === $kind && function_exists( 'mh_faq_render' ) ) {
+		return mh_faq_render( $html );
+	}
 	$toc  = '';
 	$html = preg_replace_callback( '#<h2([^>]*)>(.*?)</h2>#s', function ( $m ) use ( &$toc ) {
 		$t    = wp_strip_all_tags( $m[2] );

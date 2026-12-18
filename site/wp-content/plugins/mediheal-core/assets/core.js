@@ -322,6 +322,7 @@
 	if (toc) {
 		const links = [...toc.querySelectorAll('a[href^="#"]')];
 		const heads = links.map(a => document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean);
+		const jump = document.querySelector('[data-mh-toc-jump]'), label = jump && jump.querySelector('span'), base = label && label.textContent;
 		let busy = 0, now = null;
 		const spy = () => {
 			busy = 0;
@@ -333,10 +334,26 @@
 			if (on === now) return;
 			now = on;
 			links.forEach(a => { if (on && a.hash === '#' + on.id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+			if (label) label.textContent = on ? on.textContent.trim() : base;
 		};
 		const later = () => { if (!busy) busy = requestAnimationFrame(spy); };
 		addEventListener('scroll', later, { passive: true }); addEventListener('resize', later);
 		spy();
+
+		/* Di HP daftar isi ada di atas; tombol ini membawa kembali ke sana dan membukanya. */
+		if (jump && 'IntersectionObserver' in window) {
+			const wide = matchMedia('(min-width: 1000px)'), det = toc.querySelector('details');
+			let away = false;
+			const show = () => { jump.hidden = !away || wide.matches; };
+			new IntersectionObserver(([e]) => { away = !e.isIntersecting && e.boundingClientRect.top < 0; show(); }).observe(toc);
+			wide.addEventListener('change', show);
+			jump.addEventListener('click', () => {
+				if (det) det.open = true;
+				toc.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+				const a = toc.querySelector('a[aria-current]') || toc.querySelector('a');
+				if (a) a.focus({ preventScroll: true });
+			});
+		}
 	}
 
 	/* Halaman Bantuan: cari jawaban, buka-tutup halus, tautan ke tiap pertanyaan, dan penanda topik. */

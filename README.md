@@ -62,6 +62,8 @@ Di localhost, pemberitahuan Midtrans tidak bisa masuk. Status diperiksa saat hal
 
 Gulir halus untuk roda mouse ada di bagian akhir `themes/mediheal/assets/theme.js`. Ubah angka `SPEED` untuk mengatur kelembutannya (makin kecil makin lembut).
 
+Halaman Syarat dan Kebijakan Privasi diberi nomor bagian, kotak catatan untuk PIN/OTP dan nomor darurat 119, dan daftar "Yang tidak diperbolehkan" bertanda silang (`mediheal-core/includes/policy.php`). Syarat dan Ketentuan juga punya ringkasan "Ringkasnya" di atas. Semua halaman kebijakan menampilkan kartu "Halaman terkait" di akhir, dan di HP muncul tombol mengambang yang menyebut bagian yang sedang dibaca dan membuka daftar isi.
+
 Halaman Pengembalian tetap diisi di editor. `mediheal-core/includes/returns.php` menambahkan ringkasan di bawah paragraf pertama: batas lapor, ongkir balik, dan waktu dana kembali, diambil dari Data apotek. Pembeli yang sudah masuk juga melihat pesanan selesainya yang masih dalam batas lapor, dengan tombol yang membuka formulir kontak dengan topik dan pesanan terpilih. Daftar pertama tampil sebagai kartu centang, daftar bernomor sebagai langkah, dan paragraf yang menyebut PIN/OTP, 119, atau ongkos kirim tampil sebagai kotak catatan.
 
 Halaman Bantuan tetap diisi di editor: tiap topik adalah judul H2, tiap pertanyaan adalah blok Details. `mediheal-core/includes/faq.php` menyusunnya menjadi kotak cari, daftar topik, dan kartu pertanyaan. Ikon topik ditebak dari judulnya, dan pertanyaan "Sering ditanyakan" diatur lewat filter `mh_faq_popular`. Tiap pertanyaan punya tautan sendiri, misalnya `/bantuan/#berapa-ongkirnya`, dan `/bantuan/?q=resep` membuka hasil pencarian.

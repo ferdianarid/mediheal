@@ -21,9 +21,10 @@ add_shortcode( 'mh_contact', function () {
 	if ( ! $v( 'mh_email' ) && ! $v( 'mh_phone' ) && ! $v( 'mh_address' ) ) {
 		$note = current_user_can( 'customize' )
 			? '<p class="mh-contact__todo">' . esc_html__( 'The shop contact is empty. Only you can see this note.', 'mediheal' ) . ' <a href="' . esc_url( admin_url( 'customize.php?autofocus[section]=mh_store' ) ) . '">' . esc_html__( 'Fill in the contact', 'mediheal' ) . '</a></p>'
-			: '<p>' . esc_html__( 'The shop contact is not available yet.', 'mediheal' ) . '</p>';
+			: '';
 	}
-	return '<dl class="mh-contact">' . $out . '</dl>' . $note;
+	$ask = '<p class="mh-contact__ask"><a class="mh-btn mh-btn--green mh-btn--sm" href="' . esc_url( home_url( '/kontak/#kirim-pesan' ) ) . '">' . mh_icon( 'mail' ) . esc_html__( 'Send a message', 'mediheal' ) . '</a></p>';
+	return '<dl class="mh-contact">' . $out . '</dl>' . $note . $ask;
 } );
 
 /** Beri tiap judul sebuah jangkar, lalu pasang daftar isi di sampingnya. */
@@ -51,8 +52,14 @@ add_filter( 'the_content', function ( $html ) {
 	if ( function_exists( 'mh_is_returns_page' ) && mh_is_returns_page() ) {
 		$html = mh_returns_enhance( $html );
 		$mod  = ' mh-legal--returns';
+	} elseif ( function_exists( 'mh_doc_notes' ) ) {
+		$html = mh_doc_forbidden( mh_doc_notes( mh_is_terms_page() ? mh_terms_summary( $html ) : $html ) );
+		$mod  = ' mh-legal--numbered';
 	}
-	return '<div class="mh-legal' . $mod . '"><nav class="mh-legal__toc" aria-label="' . esc_attr__( 'On this page', 'mediheal' ) . '"><details><summary>' . esc_html__( 'On this page', 'mediheal' ) . '</summary><ol>' . $toc . '</ol></details><script>if(matchMedia("(min-width:1000px)").matches)document.querySelector(".mh-legal__toc details").open=true</script></nav><div class="mh-legal__body">' . mh_doc_todo() . $date . $html . '</div></div>';
+	if ( function_exists( 'mh_doc_related' ) ) {
+		$html .= mh_doc_related();
+	}
+	return '<div class="mh-legal' . $mod . '"><nav class="mh-legal__toc" aria-label="' . esc_attr__( 'On this page', 'mediheal' ) . '"><details><summary>' . esc_html__( 'On this page', 'mediheal' ) . '</summary><ol>' . $toc . '</ol></details><script>if(matchMedia("(min-width:1000px)").matches)document.querySelector(".mh-legal__toc details").open=true</script></nav><div class="mh-legal__body">' . mh_doc_todo() . $date . $html . '</div><button type="button" class="mh-legal__jump" hidden data-mh-toc-jump>' . mh_icon( 'menu' ) . '<span>' . esc_html__( 'On this page', 'mediheal' ) . '</span></button></div>';
 }, 20 );
 
 /** Catatan untuk admin: bagian mana yang masih perlu diputuskan. Pengunjung tidak melihatnya. */

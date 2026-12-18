@@ -84,18 +84,5 @@ function mh_returns_enhance( $html ) {
 	$html = preg_replace( '#</p>#', '</p>' . mh_returns_panel(), $html, 1 );
 	$html = preg_replace( '#<ul(?: class="wp-block-list")?>#', '<ul class="wp-block-list mh-ret-ok">', $html, 1 );
 	$html = preg_replace( '#<ol(?: class="wp-block-list")?>#', '<ol class="wp-block-list mh-ret-steps">', $html, 1 );
-	return preg_replace_callback( '#<p(?: class="wp-block-paragraph")?>(.*?)</p>#s', function ( $m ) {
-		$t = wp_strip_all_tags( $m[1] );
-		if ( preg_match( '/\bOTP\b|\bPIN\b/', $t ) ) {
-			return '<p class="mh-ret-note mh-ret-note--safe">' . mh_icon( 'lock' ) . '<span>' . $m[1] . '</span></p>';
-		}
-		if ( preg_match( '/\b119\b/', $t ) ) {
-			$body = false === strpos( $m[1], 'tel:119' ) ? preg_replace( '/\b119\b/', '<a href="tel:119">119</a>', $m[1], 1 ) : $m[1];
-			return '<p class="mh-ret-note mh-ret-note--urgent">' . mh_icon( 'phone' ) . '<span>' . $body . '</span></p>';
-		}
-		if ( preg_match( '/ongkos kirim|ongkir|return shipping/i', $t ) ) {
-			return '<p class="mh-ret-note">' . mh_icon( 'truck' ) . '<span>' . $m[1] . '</span></p>';
-		}
-		return $m[0];
-	}, $html );
+	return mh_doc_notes( $html, true );
 }

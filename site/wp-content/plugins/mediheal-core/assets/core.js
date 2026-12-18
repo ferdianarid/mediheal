@@ -268,6 +268,55 @@
 		if (u && u.offsetParent) { u.closest('form').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); u.focus({ preventScroll: true }); }
 	}, 450));
 
+	/* Halaman kontak: saran sesuai topik, dan pesan terkirim tanpa memuat ulang halaman. */
+	const msgForm = document.querySelector('form[data-mh-msg]');
+	if (msgForm) {
+		const t = JSON.parse(msgForm.dataset.mhMsg), box = msgForm.querySelector('[data-mh-msg-alert]'), hint = msgForm.querySelector('[data-mh-msg-hint]');
+		const done = document.querySelector('[data-mh-msg-done]'), send = msgForm.querySelector('.mh-cx__send'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const field = n => msgForm.querySelector(`[data-mh-msg-field="${n}"]`);
+		msgForm.querySelectorAll('input, textarea, select').forEach(i => { i.dataset.note = i.getAttribute('aria-describedby') || ''; });
+		const clear = n => {
+			const f = field(n); if (!f) return;
+			f.querySelector('.mh-cx__err')?.remove();
+			f.querySelectorAll('[aria-invalid]').forEach(i => { i.removeAttribute('aria-invalid'); i.dataset.note ? i.setAttribute('aria-describedby', i.dataset.note) : i.removeAttribute('aria-describedby'); });
+		};
+		const mark = (n, text) => {
+			const f = field(n); if (!f) return;
+			clear(n); const p = document.createElement('p'); p.className = 'mh-cx__err'; p.id = n + '_err'; p.textContent = text; f.append(p);
+			f.querySelectorAll('input, textarea, select').forEach(i => { i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', (p.id + ' ' + i.dataset.note).trim()); });
+		};
+		const tell = text => { box.textContent = text || ''; box.hidden = !text; };
+		const showHint = () => {
+			const r = msgForm.querySelector('[name=msg_topic]:checked'), s = hint.querySelector('span');
+			hint.hidden = !(r && r.dataset.hint); if (hint.hidden) return;
+			s.textContent = r.dataset.hint + ' ';
+			if (r.dataset.link) { const a = document.createElement('a'); a.href = r.dataset.link; a.textContent = r.dataset.linkText; s.append(a); }
+		};
+		msgForm.addEventListener('change', e => { if (e.target.name === 'msg_topic') showHint(); if (e.target.name) clear(e.target.name); });
+		msgForm.addEventListener('input', e => { if (e.target.name) clear(e.target.name); });
+		showHint();
+		msgForm.addEventListener('submit', e => {
+			e.preventDefault(); if (send.disabled) return;
+			const label = send.querySelector('span'), idle = label.textContent, data = new FormData(msgForm);
+			data.append('js', '1'); send.disabled = true; label.textContent = t.sending; tell('');
+			fetch(msgForm.getAttribute('action'), { method: 'POST', credentials: 'same-origin', body: data }).then(r => r.json()).then(r => {
+				msgForm.querySelectorAll('[data-mh-msg-field]').forEach(f => clear(f.dataset.mhMsgField));
+				if (r.success) {
+					done.querySelector('[data-mh-msg-no]').textContent = '#' + r.data.id;
+					msgForm.reset(); showHint(); msgForm.hidden = true; done.hidden = false;
+					done.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); done.focus({ preventScroll: true });
+					return;
+				}
+				const d = r.data || {}; tell(t[d.state] || t.error);
+				Object.entries(d.fields || {}).forEach(([n, text]) => mark(n, text));
+				const first = msgForm.querySelector('[aria-invalid]');
+				if (first) first.focus(); else box.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+			}).catch(() => { tell(navigator.onLine === false ? t.offline : t.error); box.scrollIntoView({ block: 'center' }); })
+				.finally(() => { send.disabled = false; label.textContent = idle; });
+		});
+		done.querySelector('[data-mh-msg-again]').addEventListener('click', e => { e.preventDefault(); done.hidden = true; msgForm.hidden = false; msgForm.querySelector('#msg_text').focus(); });
+	}
+
 	/* Halaman Promo: hitungan kupon mengikuti isi keranjang, tanpa menggeser produk yang sedang dilihat. */
 	const deals = document.querySelector('[data-mh-deals]');
 	if (deals && $) {

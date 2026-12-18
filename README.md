@@ -62,6 +62,8 @@ Di localhost, pemberitahuan Midtrans tidak bisa masuk. Status diperiksa saat hal
 
 Gulir halus untuk roda mouse ada di bagian akhir `themes/mediheal/assets/theme.js`. Ubah angka `SPEED` untuk mengatur kelembutannya (makin kecil makin lembut).
 
+Halaman kontak ada di `mediheal-core/includes/contact.php` (formulir, penyimpanan, dan menu admin **Pesan masuk**) dan `includes/info.php` (susunan halaman). Telepon, email, alamat, dan jam buka diambil dari Tampilan > Sesuaikan > Data apotek; selama kosong, halaman hanya menampilkan formulir. Pesan dibatasi 5 per jam per alamat IP. Email pemberitahuan ke apotek hanya terkirim setelah SMTP dipasang. Tautan `/kontak/?topik=order&pesanan=123` membuka formulir dengan topik dan pesanan sudah terpilih.
+
 Wishlist ada di `mediheal-core/includes/wishlist.php`. Tamu menyimpannya di browser; pembeli yang masuk juga di akunnya (meta `_mh_wishlist`), jadi bisa dibuka dari perangkat lain. Isi browser sebelum masuk digabungkan ke akun, dan dihapus dari browser setelah keluar.
 
 Halaman promo ada di `mediheal-core/includes/promo.php`. Hanya kupon dengan centang "Tampilkan di halaman Promo" yang terlihat; judul kartunya diambil dari jenis dan jumlah potongan, kalimatnya dari deskripsi kupon. Produk diskon ikut harga obral produk.

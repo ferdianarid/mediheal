@@ -41,6 +41,7 @@ add_action( 'plugins_loaded', function () {
 	require MH_CORE_DIR . 'includes/product-page.php';
 	require MH_CORE_DIR . 'includes/shop.php';
 	require MH_CORE_DIR . 'includes/info.php';
+	require MH_CORE_DIR . 'includes/contact.php';
 } );
 
 // Theme dan plugin memakai satu berkas bahasa, di folder languages plugin ini.

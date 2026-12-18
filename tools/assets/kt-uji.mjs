@@ -1,0 +1,29 @@
+// Uji halaman kontak: node kt-uji.mjs  (butuh .local/uji-kt.json dan data kontak contoh)
+import p from 'puppeteer-core'; import fs from 'fs'; const k=JSON.parse(fs.readFileSync('D:/pharamacy/.local/uji-kt.json')),U='http://localhost:8090/',D='D:/pharamacy/tools/shots/',ms=t=>new Promise(r=>setTimeout(r,t));
+const b=await p.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true}); const errs=[];
+const page=async(w=1440,js=true)=>{const g=await (await b.createBrowserContext()).newPage(); await g.setJavaScriptEnabled(js); g.on('pageerror',e=>errs.push(e.message)); g.on('response',r=>r.status()>=400&&errs.push(r.status()+' '+r.url())); await g.setViewport({width:w,height:900,isMobile:w<700,hasTouch:w<700}); return g;};
+const T=(g,s)=>g.$eval(s,e=>e.innerText.replace(/\s+/g,' ').trim()).catch(()=>'-'), go=async(g,u='kontak/')=>{await g.goto(U+u,{waitUntil:'networkidle2'}); await ms(400);};
+const errsOn=g=>g.$$eval('.mh-cx__err',e=>e.map(x=>x.closest('[data-mh-msg-field]').dataset.mhMsgField+': '+x.innerText).join(' | '));
+// Tamu
+let g=await page(); await go(g); console.log('kanal:',await g.$$eval('.mh-cx__list li',e=>e.map(x=>x.querySelector('span').innerText+' ['+[...x.querySelectorAll('a')].map(a=>a.innerText+' '+a.getAttribute('href').slice(0,24)).join(', ')+']').join(' / ')));
+await g.click('.mh-cx__send'); await ms(1500); console.log('kosong:',await T(g,'[data-mh-msg-alert]'),'\n   ',await errsOn(g),'\n    fokus:',await g.evaluate(()=>document.activeElement.name));
+await g.screenshot({path:D+'kt1-1440-salah.png',fullPage:true});
+await g.click('.mh-cx__topics label:nth-child(1)'); console.log('saran topik:',await T(g,'[data-mh-msg-hint]'),'| galat topik hilang:',!(await errsOn(g)).includes('msg_topic'));
+await g.type('#msg_order','10x24'); await g.type('#msg_name','Tamu Uji'); await g.type('#msg_email','tamu@example.test'); await g.type('#msg_phone','12'); await g.type('#msg_text','Paket saya belum sampai sejak kemarin.'); await g.click('#msg_consent');
+await g.click('.mh-cx__send'); await ms(1500); console.log('nomor salah:',await errsOn(g)); await g.$eval('#msg_phone',e=>e.value=''); await g.type('#msg_phone','0812 0000 0000');
+await g.click('.mh-cx__send'); await g.waitForSelector('[data-mh-msg-done]:not([hidden])',{timeout:15000}); console.log('terkirim:',await T(g,'[data-mh-msg-done] p'),'| fokus di kotak:',await g.evaluate(()=>document.activeElement.matches('[data-mh-msg-done]')));
+await g.screenshot({path:D+'kt1-1440-ok.png',fullPage:true}); await g.click('[data-mh-msg-again]'); console.log('kirim lagi: form tampil',await g.$eval('form[data-mh-msg]',f=>!f.hidden),'| isian pesan kosong',await g.$eval('#msg_text',e=>e.value===''));
+// Tanpa JavaScript
+const n=await page(390,false); await go(n,'kontak/?topik=return'); console.log('tanpa JS: topik dari tautan',await n.$eval('[name=msg_topic]:checked',e=>e.value));
+await n.type('#msg_name','Tamu Uji'); await n.type('#msg_email','tamu@example.test'); await n.type('#msg_text','Botol yang datang retak, mau dikembalikan.'); await n.click('#msg_consent'); await Promise.all([n.waitForNavigation(),n.click('.mh-cx__send')]); console.log('   ->',n.url().replace(U,'/'),'|',await T(n,'[data-mh-msg-done] h2'));
+// Pembeli
+const h=await page(390); await go(h,'my-account/'); await h.type('#username','buyer@example.test'); await h.type('#password',k.pw); await Promise.all([h.waitForNavigation(),h.click('[name=login]')]);
+await go(h,`kontak/?topik=order&pesanan=${k.order}`); console.log('pembeli: terisi',await h.$eval('#msg_name',e=>e.value),'/',await h.$eval('#msg_email',e=>e.value),'/',await h.$eval('#msg_phone',e=>e.value),'| pesanan dipilih',await h.$eval('#msg_order',e=>e.options[e.selectedIndex].text));
+await h.screenshot({path:D+'kt1-390-pembeli.png',fullPage:true});
+await h.type('#msg_text','Mau tanya kapan pesanan ini dikirim.'); await h.click('#msg_consent'); await h.click('.mh-cx__send'); await h.waitForSelector('[data-mh-msg-done]:not([hidden])',{timeout:15000}); console.log('   terkirim',await T(h,'[data-mh-msg-no]'));
+console.log('   pesanan orang lain:',await h.evaluate(async(o)=>{const f=new FormData(document.querySelector('form[data-mh-msg]')); f.set('msg_order',o); f.set('msg_topic','order'); f.set('msg_text','Coba pesanan orang lain'); f.set('msg_consent','1'); f.set('js','1'); return (await (await fetch(f.get('action')?'/wp-admin/admin-post.php':'',{method:'POST',body:f})).json()).data.id;},String(k.other)));
+// Batas kiriman
+const lim=await h.evaluate(async()=>{const out=[];for(let i=0;i<3;i++){const f=new FormData(document.querySelector('form[data-mh-msg]')); f.set('msg_topic','other'); f.set('msg_text','Uji batas kiriman '+i); f.set('msg_consent','1'); f.set('js','1'); const r=await (await fetch('/wp-admin/admin-post.php',{method:'POST',body:f})).json(); out.push(r.success?'ok':r.data.state);} return out.join(',');}); console.log('batas 5 per jam:',lim);
+// Lebar
+for(const w of [1440,1024,768,390,320]){const x=await page(w); await go(x); await x.click('.mh-cx__topics label:nth-child(2)'); await x.screenshot({path:`${D}kt1-${w}.png`,fullPage:true}); console.log(w,'lebar',await x.evaluate(()=>document.documentElement.scrollWidth),'| urutan:',await x.evaluate(()=>{const s=document.querySelector('.mh-cx__side'),f=document.querySelector('.mh-cx__form');return s.getBoundingClientRect().top<f.getBoundingClientRect().top-5?'kontak dulu':'formulir dulu'}),'| target kecil:',await x.$$eval('.mh-cx :is(a,button,label,select,input:not([type=radio],[type=checkbox],[type=hidden]))',e=>e.filter(y=>y.offsetParent&&y.getBoundingClientRect().height<40&&!y.closest('.mh-check,.mh-hp,.mh-cx__hint')).map(y=>(y.innerText||y.name||y.tagName).slice(0,20)).join(', ')||'-'));}
+console.log(errs.join('\n')||'tanpa galat'); await b.close();

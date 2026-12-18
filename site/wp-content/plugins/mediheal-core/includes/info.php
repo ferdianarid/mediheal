@@ -111,36 +111,41 @@ add_shortcode( 'mh_pay_limit', function () {
 	return esc_html( $m ? sprintf( __( 'Orders that are not paid within %d minutes are cancelled automatically.', 'mediheal' ), $m ) : __( 'Orders that are not paid can be cancelled.', 'mediheal' ) );
 } );
 
-/** [mh_contact_page]: kartu kontak dan jalan pintas bantuan. */
+/** [mh_contact_page]: kontak langsung, formulir pesan, dan jalan pintas bantuan. */
 add_shortcode( 'mh_contact_page', function () {
 	$v     = fn( $k ) => trim( (string) get_theme_mod( $k ) );
-	$cards = array();
-	if ( $v( 'mh_phone' ) ) {
-		$d  = preg_replace( '/\D/', '', $v( 'mh_phone' ) );
-		$wa = preg_match( '/^(?:62|0)?(8\d{7,12})$/', $d, $x ) ? '62' . $x[1] : '';
-		$cards[] = array( 'phone', $wa ? 'WhatsApp' : __( 'Phone', 'mediheal' ), $v( 'mh_phone' ), $wa ? "https://wa.me/$wa" : 'tel:' . $d, $wa ? __( 'Chat on WhatsApp', 'mediheal' ) : __( 'Call us', 'mediheal' ) );
-	}
-	if ( is_email( $v( 'mh_email' ) ) ) {
-		$cards[] = array( 'mail', __( 'Email', 'mediheal' ), $v( 'mh_email' ), 'mailto:' . $v( 'mh_email' ), __( 'Write an email', 'mediheal' ) );
-	}
-	if ( $v( 'mh_address' ) ) {
-		$cards[] = array( 'pin', __( 'Address', 'mediheal' ), $v( 'mh_address' ), 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( preg_replace( '/\s+/', ' ', $v( 'mh_address' ) ) ), __( 'Open in Google Maps', 'mediheal' ) );
-	}
-	if ( $v( 'mh_hours' ) ) {
-		$cards[] = array( 'clock', __( 'Opening hours', 'mediheal' ), $v( 'mh_hours' ), '', '' );
-	}
+	$ch    = mh_contact_channels();
+	$legal = array_filter( array( $v( 'mh_legal' ), $v( 'mh_license' ) ? sprintf( /* translators: %s: licence number */ __( 'Pharmacy licence %s', 'mediheal' ), $v( 'mh_license' ) ) : '' ) );
 	ob_start();
 	echo mh_doc_todo(); // phpcs:ignore WordPress.Security.EscapeOutput
-	if ( $cards ) {
-		echo '<ul class="mh-ct">';
-		foreach ( $cards as $c ) {
-			echo '<li>' . mh_icon( $c[0] ) . '<h2>' . esc_html( $c[1] ) . '</h2><p>' . nl2br( esc_html( $c[2] ) ) . '</p>' . ( $c[3] ? '<a href="' . esc_url( $c[3] ) . '"' . ( 0 === strpos( $c[3], 'http' ) ? ' target="_blank" rel="noopener"' : '' ) . '>' . esc_html( $c[4] ) . '</a>' : '' ) . '</li>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	if ( ! $ch && current_user_can( 'customize' ) ) {
+		echo '<p class="mh-contact__todo">' . esc_html__( 'The shop phone, email and address are empty, so customers can only use the message form. Only you can see this note.', 'mediheal' ) . ' <a href="' . esc_url( admin_url( 'customize.php?autofocus[section]=mh_store' ) ) . '">' . esc_html__( 'Fill in the contact', 'mediheal' ) . '</a></p>';
+	}
+	echo '<div class="mh-cx' . ( $ch ? '' : ' mh-cx--solo' ) . '">';
+	if ( $ch ) {
+		echo '<aside class="mh-cx__side" aria-labelledby="mh-cx-side-h"><h2 id="mh-cx-side-h">' . esc_html__( 'Contact us directly', 'mediheal' ) . '</h2><ul class="mh-cx__list">';
+		foreach ( $ch as $c ) {
+			$ext = fn( $u ) => 0 === strpos( $u, 'http' ) ? ' target="_blank" rel="noopener"' : '';
+			echo '<li>' . mh_icon( $c[0] ) . '<div><span>' . esc_html( $c[1] ) . '</span><b>' . nl2br( esc_html( $c[2] ) ) . '</b></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+			if ( $c[3] ) {
+				echo '<p>';
+				/* translators: 1: action, 2: channel */
+				echo '<a class="mh-btn mh-btn--sm mh-btn--green" href="' . esc_url( $c[3], array( 'https', 'tel', 'mailto' ) ) . '"' . $ext( $c[3] ) . ' aria-label="' . esc_attr( sprintf( __( '%1$s: %2$s', 'mediheal' ), $c[4], $c[2] ) ) . '">' . esc_html( $c[4] ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput
+				if ( ! empty( $c[5] ) ) {
+					echo '<a class="mh-btn mh-btn--sm mh-btn--line" href="' . esc_url( $c[5], array( 'tel' ) ) . '">' . esc_html__( 'Call', 'mediheal' ) . '</a>';
+				}
+				echo '</p>';
+			}
+			echo '</li>';
 		}
 		echo '</ul>';
-	} else {
-		echo do_shortcode( '[mh_contact]' ); // phpcs:ignore WordPress.Security.EscapeOutput
+		if ( $legal ) {
+			echo '<p class="mh-cx__legal">' . mh_icon( 'verified' ) . '<span>' . esc_html( implode( ' · ', $legal ) ) . '</span></p>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+		echo '</aside>';
 	}
-	echo '<h2 class="mh-ct__h">' . esc_html__( 'Maybe the answer is here', 'mediheal' ) . '</h2><ul class="mh-dash__tiles">';
+	echo mh_msg_form(); // phpcs:ignore WordPress.Security.EscapeOutput
+	echo '</div><h2 class="mh-ct__h">' . esc_html__( 'Maybe the answer is here', 'mediheal' ) . '</h2><ul class="mh-dash__tiles">';
 	foreach ( array(
 		array( mh_track_url(), 'truck', __( 'Track order', 'mediheal' ), __( 'Status and tracking number', 'mediheal' ) ),
 		array( mh_page_url( 'bantuan' ), 'help', __( 'Help', 'mediheal' ), __( 'Ordering, payment and delivery', 'mediheal' ) ),

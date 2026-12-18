@@ -1,13 +1,13 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
-/* Halaman Promo: hanya kupon yang dicentang "Tampilkan di halaman Promo" yang terlihat pembeli. */
+/* Halaman Voucher: kupon yang dicentang "Tampilkan di halaman Voucher", ditambah voucher cashback milik pembeli yang sedang masuk. */
 
 /* ---------- Centang di halaman kupon admin ---------- */
 add_action( 'woocommerce_coupon_options', function ( $id, $coupon ) {
 	woocommerce_wp_checkbox( array(
 		'id'          => '_mh_public',
-		'label'       => __( 'Show on the Promo page', 'mediheal' ),
+		'label'       => __( 'Show on the Voucher page', 'mediheal' ),
 		'description' => __( 'Every visitor can see and use this coupon, including its description. Leave it off for private coupons.', 'mediheal' ),
 		'value'       => $coupon->get_meta( '_mh_public' ) ? 'yes' : 'no',
 	) );
@@ -21,7 +21,9 @@ add_action( 'woocommerce_coupon_options_save', function ( $id, $coupon ) {
 /* ---------- Daftar kupon ---------- */
 function mh_promo_coupons() {
 	$ids = get_posts( array( 'post_type' => 'shop_coupon', 'post_status' => 'publish', 'numberposts' => 50, 'fields' => 'ids', 'meta_key' => '_mh_public', 'meta_value' => '1', 'orderby' => array( 'menu_order' => 'ASC', 'ID' => 'ASC' ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
-	return array_filter( array_map( fn( $id ) => new WC_Coupon( $id ), $ids ), function ( $c ) {
+	$uid = get_current_user_id();
+	$own = $uid ? get_posts( array( 'post_type' => 'shop_coupon', 'post_status' => 'publish', 'numberposts' => 20, 'fields' => 'ids', 'meta_key' => '_mh_cashback_user', 'meta_value' => $uid, 'orderby' => 'ID', 'order' => 'DESC' ) ) : array(); // phpcs:ignore WordPress.DB.SlowDBQuery
+	return array_filter( array_map( fn( $id ) => new WC_Coupon( $id ), array_unique( array_merge( $own, $ids ) ) ), function ( $c ) {
 		$end = $c->get_date_expires();
 		return ( ! $end || $end->getTimestamp() > time() ) && ( ! $c->get_usage_limit() || $c->get_usage_count() < $c->get_usage_limit() );
 	} );
@@ -158,7 +160,7 @@ function mh_promo_card( $c, $x, $best ) {
 	$value = mh_promo_value( $c );
 	$until = mh_promo_until( $c );
 	$swap  = 'ready' === $x['key'] ? mh_promo_clash( $c ) : array();
-	$form  = fn( $name, $label, $class ) => '<form method="post" action="' . esc_url( mh_promo_url() ) . '">' . wp_nonce_field( 'mh_coupon', 'mh_coupon_nonce', false, false ) . '<button class="' . esc_attr( $class ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $c->get_id() ) . '">' . esc_html( $label ) . '<span class="screen-reader-text"> ' . esc_html( $code ) . '</span></button></form>';
+	$form  = fn( $name, $label, $class ) => '<form method="post" action="' . esc_url( mh_voucher_url() ) . '">' . wp_nonce_field( 'mh_coupon', 'mh_coupon_nonce', false, false ) . '<button class="' . esc_attr( $class ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $c->get_id() ) . '">' . esc_html( $label ) . '<span class="screen-reader-text"> ' . esc_html( $code ) . '</span></button></form>';
 	$link  = fn( $url, $label, $class = 'mh-btn--green' ) => '<a class="mh-btn ' . $class . '" href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
 	$say   = '';
 	$act   = '';
@@ -189,7 +191,7 @@ function mh_promo_card( $c, $x, $best ) {
 		default:
 			$act = $form( 'mh_use_coupon', __( 'Use coupon', 'mediheal' ), 'mh-btn mh-btn--green' );
 	}
-	$tag = array( 'used' => __( 'In use', 'mediheal' ), 'saved' => __( 'Saved', 'mediheal' ) )[ $x['key'] ] ?? ( $best ? __( 'Best for your cart', 'mediheal' ) : '' );
+	$tag = array( 'used' => __( 'In use', 'mediheal' ), 'saved' => __( 'Saved', 'mediheal' ) )[ $x['key'] ] ?? ( $best ? __( 'Best for your cart', 'mediheal' ) : ( $c->get_meta( '_mh_cashback_user' ) ? __( 'Your cashback', 'mediheal' ) : '' ) );
 	?>
 	<li class="mh-coupon is-<?php echo esc_attr( $x['key'] ); ?>">
 		<div class="mh-coupon__top"><h2><?php echo esc_html( $value[0] ); ?></h2><?php if ( $value[1] ) : ?><p><?php echo esc_html( $value[1] ); ?></p><?php endif; ?></div>
@@ -228,10 +230,7 @@ add_shortcode( 'mh_promo', function () {
 			$best = $top[0]->get_id();
 		}
 	}
-	$sale = mh_query_products( 'sale', 8 );
-	$sale = array_filter( $sale, fn( $p ) => $p->is_visible() );
-	$many = count( wc_get_product_ids_on_sale() );
-	$sale = count( $sale ) > 4 ? array_slice( $sale, 0, count( $sale ) < 8 ? 4 : 8 ) : $sale; // Baris penuh; sisanya ada di "Lihat semua".
+	$deal = function_exists( 'mh_deals_url' ) && get_page_by_path( 'promo' );
 	ob_start();
 	echo '<div class="woocommerce mh-deals">';
 	if ( $cart ) {
@@ -251,13 +250,10 @@ add_shortcode( 'mh_promo', function () {
 		}
 		echo '</ul></div><p class="mh-deals__help">' . esc_html__( 'Have another code? Enter it in the cart or at checkout.', 'mediheal' ) . ' <a href="' . esc_url( mh_page_url( 'kontak' ) ) . '">' . esc_html__( 'Coupon not working?', 'mediheal' ) . '</a></p>';
 	} else {
-		echo '<div class="mh-promo-none"><p>' . ( $sale ? esc_html__( 'There are no coupons right now, but these products are discounted.', 'mediheal' ) : esc_html__( 'There are no promos right now. Please check again later.', 'mediheal' ) ) . '</p>' . ( $sale ? '' : '<a class="mh-btn mh-btn--green" href="' . esc_url( wc_get_page_permalink( 'shop' ) ) . '">' . esc_html__( 'Shop now', 'mediheal' ) . '</a>' ) . '</div>';
+		echo '<div class="mh-promo-none"><p>' . esc_html__( 'There are no vouchers right now. Please check again later.', 'mediheal' ) . '</p><a class="mh-btn mh-btn--green" href="' . esc_url( $deal ? mh_deals_url() : wc_get_page_permalink( 'shop' ) ) . '">' . esc_html( $deal ? __( 'See today\'s promos', 'mediheal' ) : __( 'Shop now', 'mediheal' ) ) . '</a></div>';
 	}
-	if ( $sale ) {
-		/* translators: %d: number of products */
-		echo '<section class="mh-deals__sale"><div class="mh-dash__top"><h2>' . esc_html__( 'Discounted products', 'mediheal' ) . '</h2><a href="' . esc_url( add_query_arg( 'promo', 1, wc_get_page_permalink( 'shop' ) ) ) . '">' . esc_html( sprintf( __( 'View all (%d)', 'mediheal' ), $many ) ) . '</a></div><div class="mh-grid">';
-		array_map( 'mh_product_card', $sale );
-		echo '</div></section>';
+	if ( $deal ) {
+		echo '<a class="mh-deals__go" href="' . esc_url( mh_deals_url() ) . '"><span class="mh-doc-sum__ico">' . mh_icon( 'tag' ) . '</span><span><strong>' . esc_html__( 'Today\'s discounts and cashback', 'mediheal' ) . '</strong><span>' . esc_html__( 'Products with a lower price today, and products that earn you a cashback voucher.', 'mediheal' ) . '</span></span>' . mh_icon( 'arrow' ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 	echo '</div>';
 	return ob_get_clean();
@@ -274,7 +270,7 @@ add_action( 'template_redirect', function () {
 	WC()->session->set_customer_session_cookie( true ); // Tanpa ini, pesan dan kupon tersimpan hilang bagi pengunjung baru.
 	if ( ! wp_verify_nonce( sanitize_key( $_POST['mh_coupon_nonce'] ?? '' ), 'mh_coupon' ) ) {
 		wc_add_notice( __( 'Something went wrong. Please try again.', 'mediheal' ), 'error' );
-		wp_safe_redirect( mh_promo_url() );
+		wp_safe_redirect( mh_voucher_url() );
 		exit;
 	}
 	if ( ! empty( $_POST['mh_drop_coupon'] ) ) {
@@ -286,7 +282,7 @@ add_action( 'template_redirect', function () {
 			WC()->cart->remove_coupon( $code );
 			WC()->cart->calculate_totals();
 		}
-		wp_safe_redirect( mh_promo_url() );
+		wp_safe_redirect( mh_voucher_url() );
 		exit;
 	}
 	$id  = absint( $_POST['mh_use_coupon'] );
@@ -294,7 +290,7 @@ add_action( 'template_redirect', function () {
 	$c   = reset( $hit );
 	if ( ! $c ) {
 		wc_add_notice( __( 'This coupon is no longer available.', 'mediheal' ), 'error' );
-		wp_safe_redirect( mh_promo_url() );
+		wp_safe_redirect( mh_voucher_url() );
 		exit;
 	}
 	$cart = WC()->cart;
@@ -322,7 +318,7 @@ add_action( 'template_redirect', function () {
 			exit;
 		} else {
 			wc_add_notice( $ok->get_error_message(), 'error' );
-			wp_safe_redirect( mh_promo_url() );
+			wp_safe_redirect( mh_voucher_url() );
 			exit;
 		}
 	}
@@ -349,13 +345,13 @@ add_action( 'template_redirect', function () {
 }, 6 );
 
 /* ---------- Tautan ---------- */
-function mh_promo_url() {
-	$p = get_page_by_path( 'promo' );
+function mh_voucher_url() {
+	$p = get_page_by_path( 'voucher' ) ?: get_page_by_path( 'promo' );
 	return $p ? get_permalink( $p ) : wc_get_page_permalink( 'shop' );
 }
 add_action( 'woocommerce_cart_coupon', function () {
-	echo '<a class="mh-coupon-link" href="' . esc_url( mh_promo_url() ) . '">' . esc_html__( 'See available coupons', 'mediheal' ) . '</a>';
+	echo '<a class="mh-coupon-link" href="' . esc_url( mh_voucher_url() ) . '">' . esc_html__( 'See available coupons', 'mediheal' ) . '</a>';
 } );
-add_filter( 'woocommerce_checkout_coupon_message', fn( $m ) => $m . ' <a class="mh-coupon-link" href="' . esc_url( mh_promo_url() ) . '">' . esc_html__( 'See available coupons', 'mediheal' ) . '</a>' );
+add_filter( 'woocommerce_checkout_coupon_message', fn( $m ) => $m . ' <a class="mh-coupon-link" href="' . esc_url( mh_voucher_url() ) . '">' . esc_html__( 'See available coupons', 'mediheal' ) . '</a>' );
 // Kode di keranjang dan checkout ditulis huruf besar, sama seperti di halaman Promo.
 add_filter( 'woocommerce_cart_totals_coupon_label', fn( $l, $c ) => str_replace( $c->get_code(), strtoupper( $c->get_code() ), $l ), 10, 2 );

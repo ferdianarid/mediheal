@@ -14,7 +14,7 @@ $mh_best = mh_query_products( 'best', 4 );
 	<p><?php esc_html_e( 'Find medicines and health products, then add them here.', 'mediheal' ); ?></p>
 	<div class="mh-empty__cta">
 		<a class="mh-btn mh-btn--green" href="<?php echo esc_url( apply_filters( 'woocommerce_return_to_shop_redirect', wc_get_page_permalink( 'shop' ) ) ); ?>"><?php esc_html_e( 'Browse products', 'mediheal' ); ?></a>
-		<a class="mh-btn mh-btn--line" href="<?php echo esc_url( mh_promo_url() ); ?>"><?php esc_html_e( 'See available coupons', 'mediheal' ); ?></a>
+		<a class="mh-btn mh-btn--line" href="<?php echo esc_url( mh_voucher_url() ); ?>"><?php esc_html_e( 'See available coupons', 'mediheal' ); ?></a>
 	</div>
 </div>
 <?php if ( $mh_best ) : ?>

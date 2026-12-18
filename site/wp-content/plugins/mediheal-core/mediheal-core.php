@@ -34,6 +34,7 @@ add_action( 'plugins_loaded', function () {
 	require MH_CORE_DIR . 'includes/demo-payment.php';
 	require MH_CORE_DIR . 'includes/tracking.php';
 	require MH_CORE_DIR . 'includes/promo.php';
+	require MH_CORE_DIR . 'includes/deals.php';
 	require MH_CORE_DIR . 'includes/account.php';
 	require MH_CORE_DIR . 'includes/account-pages.php';
 	require MH_CORE_DIR . 'includes/checkout.php';
@@ -42,6 +43,9 @@ add_action( 'plugins_loaded', function () {
 	require MH_CORE_DIR . 'includes/shop.php';
 	require MH_CORE_DIR . 'includes/info.php';
 	require MH_CORE_DIR . 'includes/contact.php';
+	require MH_CORE_DIR . 'includes/chat.php';
+	require MH_CORE_DIR . 'includes/blog.php';
+	require MH_CORE_DIR . 'includes/receipt.php';
 	require MH_CORE_DIR . 'includes/faq.php';
 	require MH_CORE_DIR . 'includes/policy.php';
 	require MH_CORE_DIR . 'includes/returns.php';
@@ -99,7 +103,7 @@ add_action( 'elementor/widgets/register', function ( $m ) {
 		return;
 	}
 	require_once MH_CORE_DIR . 'widgets/base.php';
-	foreach ( array( 'Hero', 'Categories', 'Products', 'Promos', 'Testimonials' ) as $w ) {
+	foreach ( array( 'Hero', 'Categories', 'Products', 'Deals', 'Promos', 'Testimonials' ) as $w ) {
 		require_once MH_CORE_DIR . 'widgets/' . strtolower( $w ) . '.php';
 		$c = "MediHeal\\Widgets\\$w";
 		$m->register( new $c() );

@@ -345,3 +345,128 @@ body .mh-rev--tall .mh-rev__who img { width: 44px; height: 44px; }
 	.mh-up__list li { grid-template-columns: 68px minmax(0, 1fr) auto; gap: 12px; }
 	.mh-up__list a { width: 68px; height: 80px; }
 }
+
+/* Hitung mundur, judul bagian diskon, dan label cashback: dipakai homepage dan halaman toko */
+.mh-cd { display: inline-flex; gap: 6px; }
+.mh-cd > span { display: grid; justify-items: center; min-width: 54px; padding: 7px 6px 6px; box-sizing: border-box; border-radius: 12px; background: var(--mh-ink); color: #fff; }
+.mh-cd > span[hidden] { display: none; }
+.mh-cd b { font: 700 22px/1.1 var(--mh-font); font-variant-numeric: tabular-nums; }
+.mh-cd small { margin-top: 2px; font-size: 11.5px; opacity: .75; }
+.mh-cd--light > span { background: rgba(255, 255, 255, .16); }
+.mh-cd.is-over { padding: 10px 14px; border-radius: 12px; background: #fff1d2; color: #5d4300; font-weight: 600; }
+.mh-dl__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 24px; margin-bottom: 22px; }
+.mh-dl__head h2 { margin: 0; color: var(--mh-ink); font: 600 clamp(24px, 2.4vw, 32px)/1.2 var(--mh-font); letter-spacing: -.01em; }
+.mh-dl__head p { margin: 6px 0 0; color: var(--mh-muted); }
+.mh-dl__over { margin: 0 0 18px; padding: 12px 16px; border-radius: 14px; background: #fff1d2; color: #5d4300; }
+.mh-cb-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: 99px; background: #ecf8c5; color: #3a4800; font-size: 13px; font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.mh-cb-tag .mh-i { width: 14px; height: 14px; }
+.mh-dl__side-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.mh-dl-home .mh-dl__head { margin-bottom: clamp(20px, 2.8vw, 36px); }
+.mh-dl-home .mh-dl__head h2 { font-size: clamp(25px, 2.8vw, 40px); letter-spacing: -.012em; }
+@media (max-width: 640px) {
+	.mh-cd > span { min-width: 48px; }
+	.mh-cd b { font-size: 19px; }
+	.mh-dl__side-head { width: 100%; justify-content: space-between; }
+}
+
+/* Chat apoteker: tombol mengambang dan jendela chat */
+.mh-chat { --lift: 0px; font-family: var(--mh-font); }
+.mh-chat__fab { position: fixed; z-index: 60; right: max(20px, env(safe-area-inset-right)); bottom: calc(max(20px, env(safe-area-inset-bottom)) + var(--lift)); display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 22px 0 18px; box-sizing: border-box; border: 2px solid rgba(255, 255, 255, .92); border-radius: 99px; background: var(--mh-green); color: #fff; font: 600 16px/1 var(--mh-font); box-shadow: 0 14px 34px -12px rgba(0, 50, 36, .55), 0 2px 6px rgba(0, 40, 30, .12); cursor: pointer; transition: bottom .25s ease; }
+.mh-chat__fab .mh-i { width: 24px; height: 24px; flex: none; }
+.mh-chat__fab:focus-visible { outline: 3px solid var(--mh-lime); outline-offset: 3px; }
+.mh-chat__badge { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border: 2px solid #fff; border-radius: 99px; background: #d92d20; color: #fff; font-size: 12px; font-weight: 700; }
+.mh-chat__badge[hidden] { display: none; }
+.mh-chat__fab.is-ping { animation: mh-chat-ping .7s ease-out; }
+@keyframes mh-chat-ping { 30% { transform: scale(1.08); } 60% { transform: scale(.97); } }
+.mh-chat.is-open .mh-chat__fab-txt, .mh-chat.is-open .mh-chat__badge { display: none; }
+.mh-chat.is-open .mh-chat__fab { padding: 0; width: 56px; justify-content: center; }
+.mh-chat.is-open .mh-chat__fab .mh-i { display: none; }
+.mh-chat.is-open .mh-chat__fab::before { content: ""; width: 20px; height: 20px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; }
+
+.mh-chat__panel { position: fixed; z-index: 61; right: max(20px, env(safe-area-inset-right)); bottom: calc(max(20px, env(safe-area-inset-bottom)) + 68px + var(--lift)); display: flex; flex-direction: column; width: 390px; height: min(620px, calc(100dvh - 130px - var(--lift))); border-radius: 22px; background: #fff; box-shadow: 0 30px 70px -20px rgba(0, 40, 30, .45), 0 0 0 1px rgba(0, 40, 30, .06); overflow: hidden; opacity: 0; transform: translateY(14px) scale(.98); transform-origin: 100% 100%; transition: opacity .2s ease, transform .22s cubic-bezier(.2, .8, .3, 1); }
+.mh-chat__panel[hidden] { display: none; }
+.mh-chat__panel:has(.mh-chat__guest) { height: auto; }
+.mh-chat.is-shown .mh-chat__panel { opacity: 1; transform: none; }
+.mh-chat__head { display: flex; align-items: center; gap: 12px; padding: 14px 10px 14px 16px; background: var(--mh-green); color: #fff; }
+.mh-chat__head > div { flex: 1; min-width: 0; }
+.mh-chat__head h2 { margin: 0; color: #fff; font: 600 17px/1.25 var(--mh-font); }
+.mh-chat__head p { margin: 2px 0 0; font-size: 13px; line-height: 1.35; opacity: .85; }
+.mh-chat__ava { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--mh-lime); color: var(--mh-ink); }
+.mh-chat__ava .mh-i { width: 22px; height: 22px; }
+.mh-chat__x { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff; cursor: pointer; }
+.mh-chat__x:hover, .mh-chat__x:focus-visible { background: rgba(255, 255, 255, .14); }
+.mh-chat__x .mh-i { width: 22px; height: 22px; }
+
+.mh-chat__log { flex: 1; min-height: 0; padding: 16px 14px 6px; overflow-y: auto; overscroll-behavior: contain; background: #f4f7f1; scrollbar-width: thin; }
+.mh-chat__log:focus-visible { outline: 2px solid var(--mh-green); outline-offset: -2px; }
+.mh-chat__msg { display: flex; flex-direction: column; align-items: flex-start; margin: 0 0 10px; }
+.mh-chat__msg--me { align-items: flex-end; }
+.mh-chat__bubble { max-width: 84%; box-sizing: border-box; padding: 10px 14px; border-radius: 18px 18px 18px 6px; background: #fff; color: var(--mh-ink); font-size: 15px; line-height: 1.45; box-shadow: 0 1px 2px rgba(0, 40, 30, .08); }
+.mh-chat__msg--me .mh-chat__bubble { border-radius: 18px 18px 6px 18px; background: var(--mh-green); color: #fff; }
+.mh-chat__bubble p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mh-chat__bubble a { color: inherit; text-decoration: underline; }
+.mh-chat__order { display: grid; gap: 2px; margin: -2px -6px 6px; padding: 8px 12px; border-radius: 12px; background: #eef3ea; text-decoration: none !important; }
+.mh-chat__msg--me .mh-chat__order { background: rgba(255, 255, 255, .15); }
+.mh-chat__order strong { font-size: 14px; }
+.mh-chat__order span { font-size: 13px; opacity: .8; }
+.mh-chat__order span:empty { display: none; }
+.mh-chat__bubble .mh-chat__order:only-child { margin-bottom: -2px; }
+.mh-chat__meta { margin: 4px 6px 0; color: var(--mh-muted); font-size: 12px; }
+.mh-chat__msg.is-pending { opacity: .65; }
+.mh-chat__day { width: max-content; margin: 6px auto 12px; padding: 3px 12px; border-radius: 99px; background: #e3e9df; color: #4a564e; font-size: 12.5px; font-weight: 600; }
+.mh-chat__quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 12px; }
+.mh-chat.has-log .mh-chat__quick { display: none; }
+.mh-chat__quick button { min-height: 38px; padding: 7px 14px; border: 1px solid #cfdccb; border-radius: 99px; background: #fff; color: var(--mh-green); font: 500 14px/1.3 var(--mh-font); text-align: left; cursor: pointer; }
+.mh-chat__quick button:hover, .mh-chat__quick button:focus-visible { border-color: var(--mh-green); background: #f0f7ef; }
+
+.mh-chat__form { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--mh-line); background: #fff; }
+.mh-chat__row { display: flex; align-items: flex-end; gap: 8px; }
+.mh-chat__row textarea { flex: 1; min-width: 0; min-height: 46px; max-height: 132px; box-sizing: border-box; margin: 0; padding: 12px 16px; border: 1px solid #cfd8cc; border-radius: 23px; background: #fff; color: var(--mh-ink); font: 15px/1.4 var(--mh-font); resize: none; }
+.mh-chat__row textarea:focus { border-color: var(--mh-green); outline: 2px solid rgba(0, 105, 80, .18); outline-offset: 0; }
+.mh-chat__send, .mh-chat__pick { position: relative; display: grid; place-items: center; flex: none; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; }
+.mh-chat__send { background: var(--mh-green); color: #fff; }
+.mh-chat__send:hover { background: #00543f; }
+.mh-chat__send .mh-i, .mh-chat__pick .mh-i { width: 21px; height: 21px; }
+.mh-chat__pick { background: #eef3ea; color: var(--mh-green); }
+.mh-chat__pick:focus-within { outline: 2px solid var(--mh-green); outline-offset: 2px; }
+.mh-chat__pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.mh-chat__att { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin: 0 0 8px; padding: 3px 4px 3px 10px; box-sizing: border-box; border-radius: 99px; background: #ecf8c5; color: #3a4800; font-size: 13.5px; font-weight: 600; }
+.mh-chat__att[hidden] { display: none; }
+.mh-chat__att > .mh-i { width: 16px; height: 16px; flex: none; }
+.mh-chat__att span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mh-chat__att button { display: grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.mh-chat__att button .mh-i { width: 15px; height: 15px; }
+.mh-chat__err { margin: 0 0 8px; color: #b42318; font-size: 13.5px; }
+.mh-chat__err[hidden] { display: none; }
+.mh-chat__note { margin: 8px 4px 0; color: var(--mh-muted); font-size: 12px; line-height: 1.4; text-align: center; }
+
+.mh-chat__guest { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 28px 26px; text-align: center; }
+.mh-chat__guest-ico { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 4px; border-radius: 50%; background: #eef3ea; color: var(--mh-green); }
+.mh-chat__guest-ico .mh-i { width: 30px; height: 30px; }
+.mh-chat__guest h3 { margin: 0; color: var(--mh-ink); font: 600 19px/1.3 var(--mh-font); }
+.mh-chat__guest p { margin: 0 0 8px; color: var(--mh-muted); font-size: 15px; line-height: 1.5; }
+.mh-chat__guest .mh-btn { width: 100%; justify-content: center; }
+.mh-chat__alt { padding: 10px; color: var(--mh-green); font-size: 14.5px; font-weight: 600; }
+
+.mh-chat-ask { display: inline-flex; align-items: center; gap: 8px; }
+.mh-chat-ask .mh-i { width: 20px; height: 20px; }
+
+/* Jangan menutupi bilah total keranjang dan tombol daftar isi kebijakan di HP. */
+@media (max-width: 960px) {
+	body:has(.mh-cart__bar:not(.is-off)) .mh-chat { --lift: 66px; }
+}
+body:has(.mh-legal__jump:not([hidden])) .mh-chat { --lift: 58px; }
+
+@media (max-width: 640px) {
+	.mh-chat__fab { right: 16px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + var(--lift)); width: 56px; padding: 0; justify-content: center; }
+	.mh-chat__fab-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+	.mh-chat.is-open .mh-chat__fab { display: none; }
+	.mh-chat__panel, .mh-chat__panel:has(.mh-chat__guest) { inset: 0; z-index: 1000; width: auto; height: auto; border-radius: 0; transform: translateY(24px); }
+	.mh-chat__head { padding-top: max(14px, env(safe-area-inset-top)); }
+	.mh-chat__row textarea { font-size: 16px; }
+	html.mh-chat-lock, html.mh-chat-lock body { overflow: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.mh-chat__panel, .mh-chat__fab { transition: none; }
+	.mh-chat__fab.is-ping { animation: none; }
+}

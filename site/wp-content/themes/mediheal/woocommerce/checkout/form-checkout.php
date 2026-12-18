@@ -29,7 +29,7 @@ $mh_n = WC()->cart->get_cart_contents_count();
 			<label for="mh_coupon"><?php esc_html_e( 'Coupon code', 'mediheal' ); ?></label>
 			<div><input type="text" class="input-text" id="mh_coupon" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="mh-coupon-msg"><button type="button" class="button" data-mh-coupon><?php esc_html_e( 'Apply', 'mediheal' ); ?></button></div>
 			<p id="mh-coupon-msg" role="status" hidden></p>
-			<a href="<?php echo esc_url( mh_promo_url() ); ?>"><?php esc_html_e( 'See available coupons', 'mediheal' ); ?></a>
+			<a href="<?php echo esc_url( mh_voucher_url() ); ?>"><?php esc_html_e( 'See available coupons', 'mediheal' ); ?></a>
 		</div>
 		<?php endif; ?>
 		<a class="mh-co__edit" href="<?php echo esc_url( wc_get_cart_url() ); ?>"><?php esc_html_e( 'Change cart', 'mediheal' ); ?></a>

@@ -44,7 +44,7 @@ add_action( 'woocommerce_cart_collaterals', function () {
 		<label for="mh_coupon"><?php esc_html_e( 'Coupon code', 'mediheal' ); ?></label>
 		<div><input type="text" class="input-text" id="mh_coupon" name="coupon_code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="mh-coupon-msg"><button type="submit" class="button" name="apply_coupon" value="1" data-mh-coupon><?php esc_html_e( 'Apply', 'mediheal' ); ?></button></div>
 		<p id="mh-coupon-msg" role="status" hidden></p>
-		<a href="<?php echo esc_url( mh_promo_url() ); ?>"><?php esc_html_e( 'See available coupons', 'mediheal' ); ?></a>
+		<a href="<?php echo esc_url( mh_voucher_url() ); ?>"><?php esc_html_e( 'See available coupons', 'mediheal' ); ?></a>
 		<?php wp_nonce_field( 'woocommerce-cart', 'woocommerce-cart-nonce', false ); ?>
 	</form>
 	<p class="screen-reader-text" id="mh-cart-live" role="status"></p>

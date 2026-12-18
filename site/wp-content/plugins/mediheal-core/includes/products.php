@@ -76,6 +76,7 @@ function mh_product_card( $product, $tag = 'article' ) {
 		</a>
 		<h3 class="mh-card__title"><a href="<?php echo esc_url( $url ); ?>"><?php echo esc_html( mh_keep_units( $name ) ); ?></a></h3>
 		<p class="mh-card__meta">
+			<?php echo function_exists( 'mh_cashback_tag' ) ? mh_cashback_tag( $product ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?>
 			<?php if ( $product->get_review_count() ) : ?><span class="mh-card__rate"><?php echo mh_icon( 'star' ), esc_html( wc_format_localized_decimal( round( (float) $product->get_average_rating(), 1 ) ) ), ' (', (int) $product->get_review_count(), ')'; // phpcs:ignore WordPress.Security.EscapeOutput ?></span><?php endif; ?>
 			<?php if ( $pack ) : ?><span class="mh-card__pack"><?php echo esc_html( $pack ); ?></span><?php endif; ?>
 			<?php if ( $low ) : ?><span class="mh-card__low"><?php /* translators: %d: stock */ echo esc_html( sprintf( __( 'Only %d left', 'mediheal' ), $product->get_stock_quantity() ) ); ?></span><?php endif; ?>

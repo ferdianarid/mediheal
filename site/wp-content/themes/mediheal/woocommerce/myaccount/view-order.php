@@ -33,7 +33,7 @@ $mh_when    = fn( $ts ) => wp_date( get_option( 'date_format' ) . ', ' . get_opt
 			<?php if ( $mh_actions ) : ?>
 			<div class="mh-od__act">
 				<?php foreach ( $mh_actions as $mh_k => $mh_a ) : ?>
-				<a class="mh-btn <?php echo 'cancel' === $mh_k ? 'mh-btn--line' : 'mh-btn--green'; ?> <?php echo sanitize_html_class( $mh_k ); ?>" href="<?php echo esc_url( $mh_a['url'] ); ?>"<?php echo 'cancel' === $mh_k ? ' data-mh-confirm="' . esc_attr__( 'Cancel this order? This cannot be undone.', 'mediheal' ) . '"' : ''; ?> aria-label="<?php /* translators: 1: action, 2: order number */ echo esc_attr( $mh_a['aria-label'] ?? sprintf( __( '%1$s order number %2$s', 'mediheal' ), $mh_a['name'], $order->get_order_number() ) ); ?>"><?php echo esc_html( $mh_a['name'] ); ?></a>
+				<a class="mh-btn <?php echo in_array( $mh_k, array( 'cancel', 'nota' ), true ) ? 'mh-btn--line' : 'mh-btn--green'; ?> <?php echo sanitize_html_class( $mh_k ); ?>" href="<?php echo esc_url( $mh_a['url'] ); ?>"<?php echo 'cancel' === $mh_k ? ' data-mh-confirm="' . esc_attr__( 'Cancel this order? This cannot be undone.', 'mediheal' ) . '"' : ''; ?> aria-label="<?php /* translators: 1: action, 2: order number */ echo esc_attr( $mh_a['aria-label'] ?? sprintf( __( '%1$s order number %2$s', 'mediheal' ), $mh_a['name'], $order->get_order_number() ) ); ?>"><?php echo esc_html( $mh_a['name'] ); ?></a>
 				<?php endforeach; ?>
 			</div>
 			<?php endif; ?>

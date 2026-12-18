@@ -11,6 +11,7 @@ function mh_msg_topics() {
 		'rx'      => array( __( 'Medicine or prescription', 'mediheal' ), __( 'Need a prescription medicine? Send the prescription photo first.', 'mediheal' ), mh_page_url( 'upload-prescription' ), __( 'Upload prescription', 'mediheal' ) ),
 		'return'  => array( __( 'Return or refund', 'mediheal' ), __( 'Check the conditions and deadlines before you send.', 'mediheal' ), mh_page_url( 'pengembalian' ), __( 'Read the returns policy', 'mediheal' ) ),
 		'payment' => array( __( 'Payment', 'mediheal' ), __( 'Payment methods and deadlines are explained in Help.', 'mediheal' ), mh_page_url( 'bantuan' ), __( 'Open Help', 'mediheal' ) ),
+		'privacy' => array( __( 'Personal data', 'mediheal' ), __( 'Ask for a copy, a correction or deletion of your data. We may check your identity first.', 'mediheal' ), mh_page_url( 'kebijakan-privasi' ), __( 'Read the privacy policy', 'mediheal' ) ),
 		'other'   => array( __( 'Something else', 'mediheal' ), '', '', '' ),
 	);
 }

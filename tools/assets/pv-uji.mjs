@@ -1,0 +1,14 @@
+// Uji halaman Kebijakan Privasi: node pv-uji.mjs
+import p from 'puppeteer-core'; const U='http://localhost:8090/',D='D:/pharamacy/tools/shots/',ms=t=>new Promise(r=>setTimeout(r,t));
+const b=await p.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true}); const errs=[];
+const page=async(w=1440)=>{const g=await (await b.createBrowserContext()).newPage(); g.on('pageerror',e=>errs.push(e.message)); g.on('response',r=>r.status()>=400&&errs.push(r.status()+' '+r.url())); await g.setViewport({width:w,height:900,isMobile:w<700,hasTouch:w<700,deviceScaleFactor:1}); return g;};
+let g=await page(); await g.goto(U+'kebijakan-privasi/',{waitUntil:'networkidle2'});
+console.log('janji:',await g.$$eval('.mh-doc-sum--promise a',e=>e.map(a=>a.getAttribute('href')).join(' ')));
+console.log('tabel:',await g.$$eval('.mh-doc-tbl',t=>t.map(x=>x.querySelectorAll('.mh-doc-tbl__ico').length+' ikon, '+x.querySelectorAll('.mh-doc-tbl__time').length+' lencana, label '+[...new Set([...x.querySelectorAll('td[data-label]')].map(d=>d.dataset.label))].join('/')).join(' | ')));
+console.log('kartu:',await g.$$eval('.mh-doc-cards',u=>u.map(x=>x.children.length).join(',')),'| centang kesehatan:',await g.$$eval('.mh-doc-ok li',e=>e.length),'| nomor bagian:',await g.$eval('.mh-legal',e=>e.classList.contains('mh-legal--numbered')),'| daftar isi:',await g.$$eval('.mh-legal__toc a',e=>e.length));
+console.log('tombol data:',await g.$$eval('.mh-doc-act a',e=>e.map(a=>a.innerText.trim()+' -> '+a.getAttribute('href').replace(location.origin,'')).join(' | ')));
+console.log('warna tombol hijau:',await g.$eval('.mh-doc-act .mh-btn--green',a=>getComputedStyle(a).color));
+await g.click('.mh-doc-sum--promise li:nth-child(3) a'); await ms(1300); console.log('klik janji ke-3 -> aktif:',await g.$eval('.mh-legal__toc a[aria-current]',a=>a.innerText));
+await Promise.all([g.waitForNavigation({waitUntil:'networkidle2'}),g.click('.mh-doc-act .mh-btn--green')]); console.log('kontak: topik terpilih',await g.$eval('.mh-cx__topics input:checked',i=>i.value+' / '+i.closest('label').innerText.trim()).catch(()=>'-'),'| petunjuk:',await g.$eval('[data-mh-msg-hint], .mh-cx__hint',e=>e.innerText.trim().slice(0,60)).catch(()=>'-'));
+for(const w of [1440,1024,768,390,320]){const x=await page(w); await x.goto(U+'kebijakan-privasi/',{waitUntil:'networkidle2'}); await x.screenshot({path:`${D}pv5-${w}.png`,fullPage:true}); console.log(w,'lebar',await x.evaluate(()=>document.documentElement.scrollWidth),'| target kecil:',await x.$$eval('.mh-doc-sum a, .mh-doc-act a, .mh-doc-rel a',e=>e.filter(y=>y.getBoundingClientRect().height<44).map(y=>y.innerText.slice(0,18)).join(', ')||'-'),'| kolom janji:',await x.$eval('.mh-doc-sum--promise ul',u=>getComputedStyle(u).gridTemplateColumns.split(' ').length));}
+console.log(errs.join('\n')||'tanpa galat'); await b.close();

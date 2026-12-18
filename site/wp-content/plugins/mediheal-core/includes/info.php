@@ -53,7 +53,8 @@ add_filter( 'the_content', function ( $html ) {
 		$html = mh_returns_enhance( $html );
 		$mod  = ' mh-legal--returns';
 	} elseif ( function_exists( 'mh_doc_notes' ) ) {
-		$html = mh_doc_forbidden( mh_doc_notes( mh_is_terms_page() ? mh_terms_summary( $html ) : $html ) );
+		$html = mh_is_terms_page() ? mh_terms_summary( $html ) : ( mh_is_privacy_page() ? mh_privacy_enhance( $html ) : $html );
+		$html = mh_doc_tables( mh_doc_forbidden( mh_doc_notes( $html ) ) );
 		$mod  = ' mh-legal--numbered';
 	}
 	if ( function_exists( 'mh_doc_related' ) ) {
@@ -136,6 +137,8 @@ add_shortcode( 'mh_contact_page', function () {
 	if ( ! $ch && current_user_can( 'customize' ) ) {
 		echo '<p class="mh-contact__todo">' . esc_html__( 'The shop phone, email and address are empty, so customers can only use the message form. Only you can see this note.', 'mediheal' ) . ' <a href="' . esc_url( admin_url( 'customize.php?autofocus[section]=mh_store' ) ) . '">' . esc_html__( 'Fill in the contact', 'mediheal' ) . '</a></p>';
 	}
+	// Chat paling cepat untuk pertanyaan singkat; formulir tetap ada untuk yang tidak punya akun.
+	echo '<div class="mh-cx__chat">' . mh_icon( 'chat' ) . '<div><h2>' . esc_html__( 'Chat with a pharmacist', 'mediheal' ) . '</h2><p>' . esc_html__( 'Quickest for short questions about medicines, stock or your order. The reply appears in the chat window.', 'mediheal' ) . '</p></div><button type="button" class="mh-btn mh-btn--green" data-mh-chat-open>' . esc_html__( 'Start a chat', 'mediheal' ) . '</button></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '<div class="mh-cx' . ( $ch ? '' : ' mh-cx--solo' ) . '">';
 	if ( $ch ) {
 		echo '<aside class="mh-cx__side" aria-labelledby="mh-cx-side-h"><h2 id="mh-cx-side-h">' . esc_html__( 'Contact us directly', 'mediheal' ) . '</h2><ul class="mh-cx__list">';

@@ -19,7 +19,7 @@ add_action( 'wp_enqueue_scripts', function () {
 	$d = get_stylesheet_directory();
 	wp_dequeue_style( 'hello-elementor-header-footer' );
 	wp_enqueue_style( 'mediheal', "$u/assets/theme.css", array(), filemtime( "$d/assets/theme.css" ) );
-	if ( class_exists( 'WooCommerce' ) && ( is_woocommerce() || is_cart() || is_checkout() || is_account_page() || is_page( array( 'lacak-pesanan', 'promo', 'kontak', 'wishlist' ) ) ) ) {
+	if ( class_exists( 'WooCommerce' ) && ( is_woocommerce() || is_cart() || is_checkout() || is_account_page() || is_page( array( 'lacak-pesanan', 'promo', 'voucher', 'kontak', 'wishlist' ) ) ) ) {
 		wp_enqueue_style( 'mediheal-shop', "$u/assets/shop.css", array( 'mediheal' ), filemtime( "$d/assets/shop.css" ) );
 	}
 	wp_enqueue_script( 'mediheal', "$u/assets/theme.js", array(), filemtime( "$d/assets/theme.js" ), array( 'in_footer' => true ) );

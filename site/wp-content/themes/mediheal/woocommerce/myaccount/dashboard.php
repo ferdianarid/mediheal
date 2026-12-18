@@ -54,7 +54,7 @@ $mh_addr = mh_saved_address( 'billing' );
 		<?php
 		foreach ( array(
 			array( mh_page_url( 'wishlist' ), 'heart', __( 'Wishlist', 'mediheal' ), __( 'Products you saved', 'mediheal' ) ),
-			array( mh_promo_url(), 'tag', __( 'Promos and coupons', 'mediheal' ), __( 'Coupons you can use', 'mediheal' ) ),
+			array( mh_voucher_url(), 'tag', __( 'Vouchers', 'mediheal' ), __( 'Coupons and your cashback', 'mediheal' ) ),
 			array( mh_page_url( 'bantuan' ), 'help', __( 'Help', 'mediheal' ), __( 'Orders, payment, and delivery', 'mediheal' ) ),
 		) as $mh_t ) :
 			?>

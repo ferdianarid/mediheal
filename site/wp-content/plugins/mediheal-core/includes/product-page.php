@@ -110,7 +110,12 @@ function mh_product_facts() {
 	}
 	$codes = array_map( fn( $c ) => strtoupper( $c->get_code() ), mh_product_coupons( $product ) );
 	if ( $codes ) {
-		$rows[] = array( 'tag', esc_html__( 'Coupons you can use', 'mediheal' ), esc_html( implode( ', ', array_slice( $codes, 0, 3 ) ) ) . '. <a href="' . esc_url( mh_promo_url() ) . '">' . esc_html__( 'See the terms', 'mediheal' ) . '</a>' );
+		$rows[] = array( 'tag', esc_html__( 'Coupons you can use', 'mediheal' ), esc_html( implode( ', ', array_slice( $codes, 0, 3 ) ) ) . '. <a href="' . esc_url( mh_voucher_url() ) . '">' . esc_html__( 'See the terms', 'mediheal' ) . '</a>' );
+	}
+	$pct = function_exists( 'mh_cashback_pct' ) ? mh_cashback_pct( $product ) : 0;
+	if ( $pct && '' !== $product->get_price() ) {
+		/* translators: 1: percentage, 2: amount */
+		$rows[] = array( 'wallet', esc_html( sprintf( __( 'Cashback %1$d%% (about %2$s)', 'mediheal' ), $pct, mh_plain_price( mh_cashback_round( wc_get_price_excluding_tax( $product ) * $pct / 100 ) ) ) ), esc_html__( 'Given as a voucher once your order is completed.', 'mediheal' ) . ' <a href="' . esc_url( mh_deals_url() . '#cashback' ) . '">' . esc_html__( 'How it works', 'mediheal' ) . '</a>' );
 	}
 	$rows[] = array( 'return', esc_html__( 'Wrong, damaged or missing items', 'mediheal' ), esc_html__( 'We replace them or refund you.', 'mediheal' ) . ' <a href="' . esc_url( mh_page_url( 'pengembalian' ) ) . '">' . esc_html__( 'How it works', 'mediheal' ) . '</a>' );
 	echo '<ul class="mh-facts">';

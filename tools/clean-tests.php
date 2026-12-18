@@ -7,6 +7,7 @@ foreach ( wc_get_orders( array( 'billing_email' => 'buyer@example.test', 'limit'
 	if ( $o->get_data_store()->get_recorded_coupon_usage_counts( $o ) ) {
 		foreach ( $o->get_coupon_codes() as $code ) { ( new WC_Coupon( $code ) )->decrease_usage_count( $o->get_user_id() ?: 'buyer@example.test' ); }
 	}
+	if ( $o->get_meta( '_mh_cashback_coupon' ) ) { wp_delete_post( (int) $o->get_meta( '_mh_cashback_coupon' ), true ); } // Voucher cashback dari pesanan uji.
 	wc_maybe_increase_stock_levels( $o->get_id() );
 	$o->delete( true ); $n++;
 }
@@ -19,7 +20,11 @@ foreach ( get_posts( array( 'post_type' => 'shop_coupon', 'numberposts' => -1, '
 }
 // Akun pembeli uji.
 $u = get_user_by( 'email', 'buyer@example.test' );
-if ( $u && array( 'customer' ) === $u->roles ) { wp_delete_user( $u->ID ); echo "akun uji dihapus; "; }
+if ( $u && array( 'customer' ) === $u->roles ) {
+	foreach ( get_posts( array( 'post_type' => 'shop_coupon', 'post_status' => array( 'publish', 'draft', 'pending', 'private', 'trash' ), 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => '_mh_cashback_user', 'meta_value' => $u->ID ) ) as $cid ) { wp_delete_post( $cid, true ); } // phpcs:ignore WordPress.DB.SlowDBQuery
+	wp_delete_user( $u->ID );
+	echo "akun uji dihapus; ";
+}
 // Angka terjual dihitung ulang dari pesanan yang tersisa.
 $sold = array();
 foreach ( wc_get_orders( array( 'limit' => -1, 'status' => array( 'processing', 'shipped', 'completed', 'on-hold' ) ) ) as $o ) {

@@ -481,7 +481,28 @@
 		}
 	}
 
-	/* Halaman Promo: hitungan kupon mengikuti isi keranjang, tanpa menggeser produk yang sedang dilihat. */
+	/* Hitung mundur promo. Selisih jam perangkat dengan server dikoreksi, jadi semua pembeli melihat waktu yang sama. */
+	document.querySelectorAll('[data-mh-until]').forEach(cd => {
+		const end = +cd.dataset.mhUntil, skew = +cd.dataset.mhNow - Date.now() / 1000, part = k => cd.querySelector('[data-u="' + k + '"]');
+		const pad = n => String(n).padStart(2, '0');
+		let timer;
+		const tick = () => {
+			const left = Math.max(0, Math.floor(end - (Date.now() / 1000 + skew)));
+			if (!left) {
+				clearInterval(timer); cd.classList.add('is-over'); cd.textContent = cd.dataset.mhOver;
+				const sec = cd.closest('[data-mh-deal]'); if (sec) sec.querySelector('.mh-dl__over').hidden = false;
+				return;
+			}
+			const d = Math.floor(left / 86400);
+			part('d').hidden = !d; part('d').querySelector('b').textContent = d;
+			part('h').querySelector('b').textContent = pad(Math.floor(left % 86400 / 3600));
+			part('m').querySelector('b').textContent = pad(Math.floor(left % 3600 / 60));
+			part('s').querySelector('b').textContent = pad(left % 60);
+		};
+		tick(); timer = setInterval(tick, 1000);
+	});
+
+	/* Halaman Voucher: hitungan kupon mengikuti isi keranjang, tanpa menggeser produk yang sedang dilihat. */
 	const deals = document.querySelector('[data-mh-deals]');
 	if (deals && $) {
 		let turn = 0;

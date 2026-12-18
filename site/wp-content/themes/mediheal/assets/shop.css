@@ -1038,3 +1038,67 @@ ul.products.mh-grid { row-gap: clamp(28px, 2.9vw, 42px); }
 	.mh-cx__send { width: 100%; justify-self: stretch; }
 	.mh-cx__topics label span { padding: 0 14px; }
 }
+
+/* Halaman Promo baru: banner, diskon hari ini, cashback */
+.mh-dl > * { margin-block: 0; }
+.mh-dl__hero { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; margin-bottom: clamp(44px, 5vw, 68px); }
+.mh-dl__side { display: grid; gap: 16px; }
+.mh-ban { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 6px; overflow: hidden; padding: clamp(20px, 2.4vw, 30px); border-radius: 28px; color: inherit; text-decoration: none; }
+.mh-ban__kick { font-size: 13.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; opacity: .85; }
+.mh-ban strong { font: 700 clamp(24px, 2.4vw, 32px)/1.15 var(--mh-font); letter-spacing: -.02em; }
+.mh-ban > span:not(.mh-ban__kick) { font-size: 15.5px; line-height: 1.45; }
+.mh-ban--main { flex-direction: row; align-items: center; justify-content: flex-start; min-height: 340px; background: var(--mh-green); color: #fff; }
+.mh-ban--main strong { max-width: 11em; font-size: clamp(32px, 3.6vw, 50px); }
+.mh-ban__text { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 58%; }
+.mh-ban__time { display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
+.mh-ban .mh-btn { margin-top: 6px; pointer-events: none; }
+.mh-ban .mh-btn .mh-i { width: 18px; height: 18px; margin-left: 4px; }
+.mh-ban__pics { position: absolute; right: 18px; bottom: -18px; display: flex; align-items: flex-end; }
+.mh-ban__pics img { width: clamp(118px, 12vw, 172px); height: auto; aspect-ratio: 1; object-fit: contain; margin-left: -46px; border-radius: 22px; background: #fff; box-shadow: 0 14px 34px rgba(0, 0, 0, .2); transform: rotate(-7deg); }
+.mh-ban__pics img:nth-child(2) { position: relative; z-index: 1; transform: translateY(-34px) rotate(3deg); }
+.mh-ban__pics img:nth-child(3) { transform: rotate(8deg); }
+.mh-ban--cash { padding-right: 56px; background: var(--mh-lime); color: #14180c; }
+.mh-ban--code { padding-right: 56px; background: #eef1ec; color: var(--mh-ink); }
+.mh-ban--code code { padding: 1px 8px; border: 1.5px dashed currentColor; border-radius: 8px; font-family: inherit; font-weight: 600; letter-spacing: .04em; }
+.mh-ban__go { position: absolute; top: 24px; right: 22px; width: 22px; height: 22px; }
+
+
+.mh-dl__sec { margin-bottom: clamp(52px, 6vw, 84px); }
+.mh-dl__more { margin: 28px 0 0; text-align: center; }
+.mh-dl__steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 26px; padding: 0; list-style: none; }
+.mh-dl__steps li { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 18px; background: #f5f7f3; font-size: 15px; line-height: 1.45; }
+.mh-dl__steps strong { display: block; color: var(--mh-ink); font-size: 16px; }
+.mh-dl__steps strong + span { display: block; margin-top: 2px; color: var(--mh-muted); }
+.mh-dl .mh-doc-sum__ico, .mh-deals__go .mh-doc-sum__ico { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #e7f1e1; color: var(--mh-green); }
+.mh-dl .mh-doc-sum__ico .mh-i, .mh-deals__go .mh-doc-sum__ico .mh-i { width: 21px; height: 21px; }
+.mh-deals__go { display: flex; align-items: center; gap: 14px; margin-top: 32px; padding: 18px 20px; border: 1px solid var(--mh-line); border-radius: 20px; color: inherit; text-decoration: none; transition: border-color .2s; }
+.mh-deals__go:hover { border-color: var(--mh-green); }
+.mh-deals__go strong { display: block; color: var(--mh-ink); font-size: 17px; }
+.mh-deals__go strong + span { display: block; color: var(--mh-muted); font-size: 15px; line-height: 1.45; }
+.mh-deals__go > .mh-i { flex: none; width: 22px; height: 22px; margin-left: auto; color: var(--mh-green); }
+@media (max-width: 999px) { .mh-dl .mh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) {
+	.mh-dl__hero { grid-template-columns: minmax(0, 1fr); }
+	.mh-dl__side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+	.mh-dl__hero { gap: 12px; }
+	.mh-dl__side { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+	.mh-ban { border-radius: 22px; }
+	.mh-ban--main { flex-direction: column; align-items: stretch; min-height: 0; padding-bottom: 150px; }
+	.mh-ban__text { max-width: none; }
+	.mh-ban__pics { right: 50%; bottom: -26px; transform: translateX(50%); }
+	.mh-ban__pics img { width: 112px; margin-left: -30px; }
+	.mh-ban__pics img:nth-child(2) { transform: translateY(-24px) rotate(3deg); }
+	.mh-dl__steps { grid-template-columns: minmax(0, 1fr); }
+	.mh-dl__steps li { padding: 14px; }
+}
+
+/* Cashback di kartu, keranjang, dan pesanan */
+.mh-cb-row th { color: var(--mh-green) !important; font-weight: 500; }
+.mh-cb-row td strong { color: var(--mh-green); }
+.mh-cb-row td small { display: block; color: var(--mh-muted); font-size: 13px; font-weight: 400; line-height: 1.4; }
+.mh-cb-note { display: flex; align-items: flex-start; gap: 10px; margin: 18px 0; padding: 14px 16px; border-radius: 14px; background: #eef5e6; color: var(--mh-ink); line-height: 1.5; }
+.mh-cb-note .mh-i { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--mh-green); }
+.mh-cb-note a { font-weight: 600; }
+.mh-od__help .mh-chat-ask { display: flex; justify-content: center; width: 100%; margin: 10px 0 2px; color: #fff; }

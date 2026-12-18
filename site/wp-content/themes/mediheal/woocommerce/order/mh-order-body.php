@@ -136,6 +136,7 @@ $mh_card = function ( $title, $a, $type, $email = '' ) use ( $order ) {
 			<section class="mh-od__card mh-od__help">
 				<h2><?php esc_html_e( 'Need help?', 'mediheal' ); ?></h2>
 				<p><?php /* translators: %s: order number */ echo esc_html( sprintf( __( 'Contact the pharmacy and mention order number #%s.', 'mediheal' ), $order->get_order_number() ) ); ?></p>
+				<?php echo function_exists( 'mh_chat_order_button' ) ? mh_chat_order_button( $order ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?>
 				<a href="<?php echo esc_url( mh_page_url( 'kontak' ) ); ?>"><?php echo mh_icon( 'phone' ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php esc_html_e( 'Contact us', 'mediheal' ); ?></a>
 			</section>
 		</aside>

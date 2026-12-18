@@ -48,7 +48,11 @@ $mh_note = wp_kses_post( apply_filters( 'woocommerce_thankyou_order_received_tex
 				<a class="mh-btn mh-btn--lime" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>"><?php esc_html_e( 'Continue shopping', 'mediheal' ); ?></a>
 				<?php else : ?>
 				<a class="mh-btn mh-btn--lime mh-ty__track" href="<?php echo esc_url( $mh_view ); ?>"><?php esc_html_e( 'Track this order', 'mediheal' ); ?></a>
+				<?php if ( function_exists( 'mh_order_is_paid' ) && mh_order_is_paid( $order ) && mh_receipt_can_view( $order ) ) : ?>
+				<a class="mh-btn mh-ty__ghost" href="<?php echo esc_url( mh_receipt_url( $order ) ); ?>"><?php esc_html_e( 'View receipt', 'mediheal' ); ?></a>
+				<?php else : ?>
 				<a class="mh-btn mh-ty__ghost" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>"><?php esc_html_e( 'Continue shopping', 'mediheal' ); ?></a>
+				<?php endif; ?>
 				<?php endif; ?>
 			</div>
 		</div>

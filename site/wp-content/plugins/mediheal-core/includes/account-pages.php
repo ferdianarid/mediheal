@@ -139,6 +139,20 @@ function mh_order_panel( $order ) {
 	<?php
 }
 
+/** Halaman daftar atau detail pesanan di Akun saya. */
+function mh_is_orders_page() {
+	return function_exists( 'is_wc_endpoint_url' ) && ( is_wc_endpoint_url( 'orders' ) || is_wc_endpoint_url( 'view-order' ) );
+}
+
+/** Jumlah pesanan pembeli yang masih berjalan (belum dibayar, diproses, atau dikirim), untuk angka di menu. */
+function mh_active_order_count() {
+	static $n = null;
+	if ( null === $n ) {
+		$n = is_user_logged_in() ? count( wc_get_orders( array( 'customer_id' => get_current_user_id(), 'status' => array( 'wc-pending', 'wc-on-hold', 'wc-processing', 'wc-shipped' ), 'limit' => 99, 'return' => 'ids' ) ) ) : 0;
+	}
+	return $n;
+}
+
 function mh_order_card( $order ) {
 	list( $name, $more ) = mh_order_goods( $order );
 	$act = mh_order_actions( $order );

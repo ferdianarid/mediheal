@@ -162,6 +162,7 @@ Pembeli masuk atau mendaftar di `/my-account/` dengan kata sandi buatan sendiri,
 | Unggah resep | `includes/prescription.php`, `assets/upload.js` | Batas berkas: `MH_RX_FILES`, `MH_RX_MAX`. Siapkan `post_max_size` minimal 48 MB |
 | Lacak pesanan | `includes/tracking.php`, `woocommerce/order/form-tracking.php` | Situs lacak tiap kurir: `mh_courier_url()` |
 | Nota | `includes/receipt.php` | Halaman berdiri sendiri, gaya cetak A4 di dalam berkas |
+| Halaman 404 dan pencarian kosong | `404.php`, `woocommerce/loop/no-products-found.php`, `includes/not-found.php` | Tebakan ejaan dari nama produk: `mh_spell_guess()` |
 | Chat apoteker | `includes/chat.php`, `assets/chat.js`, `assets/chat-admin.js` | Tabel `mh_chat`. Batas: `MH_CHAT_MAX`, `MH_CHAT_BURST` (pesan per 10 menit). Tidak tampil di checkout |
 | Blog | `includes/blog.php`, tema: `home.php`, `archive.php`, `single.php`, `template-parts/blog-list.php` | Halaman daftar = Pengaturan > Membaca > Halaman pos (`/blog/`) |
 | Kontak | `includes/contact.php`, `includes/info.php` | Maksimal 5 pesan per jam per IP. `/kontak/?topik=order&pesanan=123` mengisi formulir |
@@ -194,6 +195,7 @@ Kontak, Bantuan, Pengembalian, Syarat dan Ketentuan, serta Kebijakan Privasi ada
 - **Bahasa:** teks tombol dan label diubah di `tools/translations-id.php`, lalu jalankan `tools/localize-id.php`.
 - **Cadangan database:** `tools/backup-db.php`. Hasilnya ada di `.local/backup`.
 - **Pemasangan dari nol:** jalankan skrip berikut berurutan: `setup.php`, `seed.php`, `language-id.php`, `localize-id.php`, `midtrans-install.php`, `midtrans-setup.php`, `tracking-page.php`, `promo-setup.php` (tambah argumen `contoh` untuk diskon dan cashback contoh), `account-setup.php`, `privacy-page.php`, `info-pages.php`, lalu `blog-setup.php` (jalankan `node tools/assets/blog-covers.mjs` dulu untuk sampulnya).
+- **Uji 404:** `node tools/assets/nf-uji.mjs` (tanpa akun uji).
 - **Uji nota:** `tools/account-fixtures.php 2`, lalu `tools/admin-kuki.php`, buat `.local/uji-nota.json` berisi `paid`, `unpaid`, dan `other` (nomor pesanan), lalu `node tools/assets/nota-uji.mjs`. Bersihkan seperti uji chat.
 - **Uji chat:** `tools/account-fixtures.php 2`, lalu `tools/admin-kuki.php`, lalu `node tools/assets/chat-uji.mjs`. Setelah selesai, jalankan `tools/admin-kuki.php hapus` dan `tools/clean-tests.php`.
 - **Data akun contoh:** `tools/account-fixtures.php 8`. Hapus lagi dengan `tools/clean-tests.php`, yang juga menghapus voucher cashback uji.

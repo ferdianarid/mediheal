@@ -46,6 +46,7 @@ add_action( 'plugins_loaded', function () {
 	require MH_CORE_DIR . 'includes/chat.php';
 	require MH_CORE_DIR . 'includes/blog.php';
 	require MH_CORE_DIR . 'includes/receipt.php';
+	require MH_CORE_DIR . 'includes/not-found.php';
 	require MH_CORE_DIR . 'includes/faq.php';
 	require MH_CORE_DIR . 'includes/policy.php';
 	require MH_CORE_DIR . 'includes/returns.php';

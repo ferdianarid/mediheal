@@ -574,6 +574,14 @@ body .mh-pay__how img { width: 190px; height: 190px; border: 1px solid #e3e8e0; 
 
 .mh-empty__cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .mh-empty__cta .mh-btn--line { border: 1px solid var(--mh-green); background: #fff; color: var(--mh-green); }
+.mh-empty__cta .mh-btn--line .mh-i { width: 20px; height: 20px; }
+.mh-empty__cta button.mh-btn--line:hover { background: var(--mh-green); color: #fff; }
+.mh-empty__guess { margin: -4px 0 18px; font-size: 17px; }
+.mh-empty__guess a { color: var(--mh-green); font-weight: 700; text-underline-offset: 3px; }
+.mh-empty__cats { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; max-width: 760px; margin: 26px auto 0; padding-top: 22px; border-top: 1px solid #e3e8df; }
+.mh-empty__cats span { width: 100%; margin-bottom: 4px; color: var(--mh-muted); font-size: 15px; }
+.mh-empty__cats a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 1px solid #dbe2d6; border-radius: 99px; background: #fff; color: var(--mh-ink); font-size: 15px; font-weight: 500; text-decoration: none; }
+.mh-empty__cats a:hover { border-color: var(--mh-green); color: var(--mh-green); }
 .mh-cart-best { margin-top: 20px; }
 .mh-cart-best > h2 { margin: 0 0 20px; font-size: 24px; }
 

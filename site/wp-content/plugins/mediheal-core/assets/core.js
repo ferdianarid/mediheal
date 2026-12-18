@@ -160,11 +160,25 @@
 	}
 
 	/* Halaman belanja: menu harga tertutup saat mengeklik di luar, dan kategori yang dipilih terlihat di HP. */
-	const pop = document.querySelector('.mh-range');
-	if (pop) {
-		document.addEventListener('click', e => { if (pop.open && !pop.contains(e.target)) pop.open = false; });
-		pop.addEventListener('keydown', e => { if (e.key === 'Escape' && pop.open) { pop.open = false; pop.querySelector('summary').focus(); } });
-	}
+	const pops = [...document.querySelectorAll('.mh-range')];
+	document.addEventListener('click', e => pops.forEach(p => { if (p.open && !p.contains(e.target)) p.open = false; }));
+	pops.forEach(pop => {
+		pop.addEventListener('keydown', e => {
+			if (e.key === 'Escape' && pop.open) { pop.open = false; pop.querySelector('summary').focus(); return; }
+			// Panah atas/bawah berpindah antar pilihan, seperti daftar pilihan biasa.
+			if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+			const links = [...pop.querySelectorAll('li a')]; if (!links.length) return;
+			e.preventDefault(); pop.open = true;
+			const i = links.indexOf(document.activeElement), down = e.key === 'ArrowDown';
+			const at = i < 0 ? Math.max(0, links.findIndex(a => a.hasAttribute('aria-current'))) : (i + (down ? 1 : -1) + links.length) % links.length;
+			links[at].focus();
+		});
+		pop.addEventListener('toggle', () => {
+			if (!pop.open) return;
+			pops.forEach(p => { if (p !== pop) p.open = false; });
+			pop.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+		});
+	});
 	const chip = document.querySelector('.mh-chips [aria-current]');
 	if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - (chip.parentElement.clientWidth - chip.offsetWidth) / 2;
 

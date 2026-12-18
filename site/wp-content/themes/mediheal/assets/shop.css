@@ -743,9 +743,16 @@ body .mh-pay__how img { width: 190px; height: 190px; border: 1px solid #e3e8e0; 
 .mh-range__box input { width: 100%; min-height: 46px; margin-top: 4px; box-sizing: border-box; appearance: textfield; -moz-appearance: textfield; }
 .mh-range__box input::-webkit-inner-spin-button { appearance: none; }
 .mh-range__box .button { grid-column: 1 / -1; min-height: 46px; }
-.woocommerce-ordering { display: flex; align-items: center; gap: 10px; margin: 0 0 0 auto; }
-.woocommerce-ordering label { color: var(--mh-muted); white-space: nowrap; }
-.woocommerce-ordering select { width: auto; min-height: 46px; padding-block: 0; text-overflow: ellipsis; }
+.mh-sort { margin-left: auto; }
+.mh-sort > summary .mh-i:first-child { color: var(--mh-muted); }
+.mh-sort > summary[aria-current] .mh-i:first-child { color: inherit; }
+.mh-sort > summary .mh-i:last-child { transition: transform .2s ease; }
+.mh-sort .mh-range__box { left: auto; right: 0; width: 260px; transform-origin: top right; }
+.mh-sort__head { margin: 4px 12px 6px; color: var(--mh-muted); font-size: 14px; }
+.mh-range[open] .mh-range__box { animation: mh-pop .16s ease-out; }
+@keyframes mh-pop { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .mh-range[open] .mh-range__box { animation: none; } }
+.mh-range__box li a:focus-visible { outline: 2px solid var(--mh-green); outline-offset: -2px; }
 .mh-active { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 20px; }
 .mh-active a { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 10px 0 14px; border-radius: 99px; background: #eef1ec; color: var(--mh-ink); font-size: 15px; text-decoration: none; }
 .mh-active a:hover { background: #e2e8de; }
@@ -764,9 +771,10 @@ ul.products.mh-grid { row-gap: clamp(28px, 2.9vw, 42px); }
 	.mh-pill { padding-inline: 13px; }
 	.mh-range { position: static; }
 	.mh-range__box { right: 0; width: auto; }
-	.woocommerce-ordering { flex: 1 1 130px; margin: 0; }
-	.woocommerce-ordering label { display: none; }
-	.woocommerce-ordering select { width: 100%; min-width: 0; padding-left: 13px; padding-right: 32px; background-position: right 12px center; }
+	.mh-sort { flex: 1 0 auto; max-width: 100%; margin-left: 0; position: static; }
+	.mh-sort > summary { display: flex; width: 100%; }
+	.mh-sort__now { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.mh-sort .mh-range__box { left: 0; width: auto; }
 }
 
 /* Halaman akun */

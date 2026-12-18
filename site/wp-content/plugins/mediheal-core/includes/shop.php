@@ -169,7 +169,7 @@ function mh_shop_tools() {
 				</form>
 			</div>
 		</details>
-		<?php woocommerce_catalog_ordering(); ?>
+		<?php mh_shop_sort(); ?>
 	</div>
 	<?php if ( $f ) : ?>
 	<div class="mh-active">
@@ -178,6 +178,49 @@ function mh_shop_tools() {
 	</div>
 		<?php
 	endif;
+}
+
+/**
+ * Pilihan urutan sebagai menu tautan bergaya sama dengan menu harga, pengganti select bawaan
+ * yang daftarnya tidak bisa diberi gaya. Tetap jalan tanpa JavaScript.
+ */
+function mh_shop_sort() {
+	$def  = apply_filters( 'woocommerce_default_catalog_orderby', get_option( 'woocommerce_default_catalog_orderby', 'menu_order' ) );
+	$opts = apply_filters(
+		'woocommerce_catalog_orderby',
+		array(
+			'menu_order' => __( 'Standard order', 'mediheal' ),
+			'popularity' => __( 'Best selling', 'mediheal' ),
+			'rating'     => __( 'Highest rated', 'mediheal' ),
+			'date'       => __( 'Newest', 'mediheal' ),
+			'price'      => __( 'Lowest price', 'mediheal' ),
+			'price-desc' => __( 'Highest price', 'mediheal' ),
+		)
+	);
+	if ( ! wc_review_ratings_enabled() ) {
+		unset( $opts['rating'] );
+	}
+	if ( is_search() ) {
+		$opts = array( 'relevance' => __( 'Most relevant', 'mediheal' ) ) + $opts;
+		$def  = 'relevance';
+	}
+	$cur = isset( $_GET['orderby'] ) ? wc_clean( wp_unslash( $_GET['orderby'] ) ) : $def; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$cur = isset( $opts[ $cur ] ) ? $cur : $def;
+	$set = $cur !== $def;
+	$url = mh_shop_url( mh_shop_filters() );
+	?>
+	<details class="mh-range mh-sort">
+		<summary class="mh-pill"<?php echo $set ? ' aria-current="true"' : ''; ?>><?php echo mh_icon( 'sort' ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span class="screen-reader-text"><?php esc_html_e( 'Sort by:', 'mediheal' ); ?> </span><span class="mh-sort__now"><?php echo esc_html( $set ? $opts[ $cur ] : __( 'Sort', 'mediheal' ) ); ?></span><?php echo mh_icon( 'chevron' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></summary>
+		<div class="mh-range__box">
+			<p class="mh-sort__head"><?php esc_html_e( 'Sort products by', 'mediheal' ); ?></p>
+			<ul>
+				<?php foreach ( $opts as $k => $label ) : ?>
+				<li><a href="<?php echo esc_url( $k === $def ? remove_query_arg( 'orderby', $url ) : add_query_arg( 'orderby', $k, $url ) ); ?>"<?php echo $k === $cur ? ' aria-current="true"' : ''; ?>><?php echo esc_html( 'menu_order' === $k ? __( 'Recommended', 'mediheal' ) : $label ); ?><?php echo $k === $cur ? mh_icon( 'check' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?></a></li>
+				<?php endforeach; ?>
+			</ul>
+		</div>
+	</details>
+	<?php
 }
 
 /* Nama urutan yang singkat. Rating baru ditawarkan setelah ada ulasan. */

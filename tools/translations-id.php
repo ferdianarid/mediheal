@@ -751,4 +751,9 @@ return array(
 	'How we look after your data' => 'Cara kami menjaga data Anda',
 	'Send a message to our team' => 'Kirim pesan ke tim kami',
 	'Related pages' => 'Halaman terkait',
+	'Sort' => 'Urutkan',
+	'Sort by:' => 'Urutkan menurut:',
+	'Sort products by' => 'Urutkan produk menurut',
+	'Recommended' => 'Rekomendasi',
+	'Most relevant' => 'Paling sesuai',
 );

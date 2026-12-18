@@ -43,6 +43,7 @@ add_action( 'plugins_loaded', function () {
 	require MH_CORE_DIR . 'includes/info.php';
 	require MH_CORE_DIR . 'includes/contact.php';
 	require MH_CORE_DIR . 'includes/faq.php';
+	require MH_CORE_DIR . 'includes/returns.php';
 } );
 
 // Theme dan plugin memakai satu berkas bahasa, di folder languages plugin ini.

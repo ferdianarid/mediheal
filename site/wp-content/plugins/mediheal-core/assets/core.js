@@ -317,6 +317,28 @@
 		done.querySelector('[data-mh-msg-again]').addEventListener('click', e => { e.preventDefault(); done.hidden = true; msgForm.hidden = false; msgForm.querySelector('#msg_text').focus(); });
 	}
 
+	/* Daftar isi halaman kebijakan: tandai bagian yang sedang dibaca. */
+	const toc = document.querySelector('.mh-legal__toc');
+	if (toc) {
+		const links = [...toc.querySelectorAll('a[href^="#"]')];
+		const heads = links.map(a => document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean);
+		let busy = 0, now = null;
+		const spy = () => {
+			busy = 0;
+			// Bagian aktif: judul terakhir yang sudah sampai di bawah menu atas; di dasar halaman, bagian terakhir.
+			const line = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 100) + 48;
+			let on = null;
+			heads.forEach(h => { if (h.getBoundingClientRect().top <= line) on = h; });
+			if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4 && heads.length) on = heads[heads.length - 1];
+			if (on === now) return;
+			now = on;
+			links.forEach(a => { if (on && a.hash === '#' + on.id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+		};
+		const later = () => { if (!busy) busy = requestAnimationFrame(spy); };
+		addEventListener('scroll', later, { passive: true }); addEventListener('resize', later);
+		spy();
+	}
+
 	/* Halaman Bantuan: cari jawaban, buka-tutup halus, tautan ke tiap pertanyaan, dan penanda topik. */
 	const faq = document.querySelector('[data-mh-faq]');
 	if (faq) {

@@ -47,7 +47,12 @@ add_filter( 'the_content', function ( $html ) {
 	}, $html );
 	/* translators: %s: date */
 	$date = 'policy' !== $kind ? '' : '<p class="mh-legal__date">' . esc_html( sprintf( __( 'Last updated %s', 'mediheal' ), get_the_modified_date() ) ) . '</p>';
-	return '<div class="mh-legal"><nav class="mh-legal__toc" aria-label="' . esc_attr__( 'On this page', 'mediheal' ) . '"><details><summary>' . esc_html__( 'On this page', 'mediheal' ) . '</summary><ol>' . $toc . '</ol></details><script>if(matchMedia("(min-width:1000px)").matches)document.querySelector(".mh-legal__toc details").open=true</script></nav><div class="mh-legal__body">' . mh_doc_todo() . $date . $html . '</div></div>';
+	$mod = '';
+	if ( function_exists( 'mh_is_returns_page' ) && mh_is_returns_page() ) {
+		$html = mh_returns_enhance( $html );
+		$mod  = ' mh-legal--returns';
+	}
+	return '<div class="mh-legal' . $mod . '"><nav class="mh-legal__toc" aria-label="' . esc_attr__( 'On this page', 'mediheal' ) . '"><details><summary>' . esc_html__( 'On this page', 'mediheal' ) . '</summary><ol>' . $toc . '</ol></details><script>if(matchMedia("(min-width:1000px)").matches)document.querySelector(".mh-legal__toc details").open=true</script></nav><div class="mh-legal__body">' . mh_doc_todo() . $date . $html . '</div></div>';
 }, 20 );
 
 /** Catatan untuk admin: bagian mana yang masih perlu diputuskan. Pengunjung tidak melihatnya. */
